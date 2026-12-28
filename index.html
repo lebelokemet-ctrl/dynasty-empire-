@@ -98,6 +98,8 @@ button:disabled{opacity:.55}
   <button id="createCompanyBtn" onclick="createCompany()">CREATE COMPANY</button>
   <p id="companyMessage" class="message" aria-live="polite"></p>
   <div id="companyList" class="business-grid"><p class="small">Loading companies…</p></div>
+  <h4>Shares available to buy</h4>
+  <div id="shareListingList" class="business-grid"><p class="small">Loading share listings…</p></div>
  </div>
  <div class="section">
   <h3>Dynasty Estates — Property Marketplace</h3>
@@ -152,7 +154,7 @@ async function loadPlayer(){
  if(walletResult.error) document.getElementById("balance").textContent="Unavailable";
  else if(walletResult.data) document.getElementById("balance").textContent=money(walletResult.data.balance);
  else document.getElementById("balance").textContent="R0.00";
- await Promise.all([loadLoans(),loadCars(),loadGarage(),loadBusinessMarketplace(),loadMyBusinesses(),loadCompanyMarketplace(),loadProperties(),loadMyProperties()]);
+ await Promise.all([loadLoans(),loadCars(),loadGarage(),loadBusinessMarketplace(),loadMyBusinesses(),loadCompanyMarketplace(),loadShareListings(),loadProperties(),loadMyProperties()]);
 }
 async function loadLoans(){
  const area=document.getElementById("loanList");
@@ -317,6 +319,78 @@ async function purchaseBusiness(businessId,button){
 }
 
 async function loadCompanyMarketplace(){
+ const list=document.getElementById("companyList");
+ const {data:{user}}=await supabaseClient.auth.getUser();
+ const {data,error}=await supabaseClient.rpc("get_company_marketplace");
+ if(error){list.textContent="Could not load companies: "+error.message;return;}
+ if(!data?.length){list.innerHTML='<p class="small">No player companies yet. Create the first one.</p>';return;}
+ list.innerHTML="";
+ data.forEach(company=>{
+  const item=document.createElement("article");item.className="business-card";
+  const name=document.createElement("h4");name.textContent=company.company_name;
+  const description=document.createElement("div");description.className="business-meta";description.textContent=company.description||"No description provided.";
+  const founder=document.createElement("div");founder.className="business-meta";founder.textContent="Founder: "+String(company.founder_id).slice(0,8)+"…";
+  const shares=document.createElement("div");shares.className="business-price";shares.textContent=(Number(company.total_shares)/100).toFixed(2)+"% currently allocated";
+  item.append(name,description,founder,shares);
+  if(user && company.founder_id===user.id){
+   const heading=document.createElement("strong");heading.textContent="List your shares for sale";
+   const percent=document.createElement("input");percent.type="number";percent.min="1";percent.max="100";percent.step="1";percent.placeholder="Percentage to sell";
+   const price=document.createElement("input");price.type="number";price.min="1";price.step="1";price.placeholder="Price per 1% (virtual R)";
+   const btn=document.createElement("button");btn.textContent="LIST SHARES FOR SALE";
+   btn.addEventListener("click",()=>listCompanyShares(company.company_id,percent,price,btn));
+   item.append(heading,percent,price,btn);
+  }
+  list.appendChild(item);
+ });
+}
+async function listCompanyShares(companyId,percentInput,priceInput,button){
+ const percent=Number(percentInput.value),price=Number(priceInput.value);
+ if(!Number.isSafeInteger(percent)||percent<1||percent>100||!Number.isSafeInteger(price)||price<1){
+  showMessage("companyMessage","Enter a whole percentage from 1 to 100 and a positive whole-number price per 1%.");
+  return;
+ }
+ button.disabled=true;showMessage("companyMessage","Creating share listing…");
+ const {data,error}=await supabaseClient.rpc("list_company_shares",{p_company_id:companyId,p_shares:percent*100,p_price_per_percent:price});
+ if(error)showMessage("companyMessage",error.message);
+ else{showMessage("companyMessage","Your shares have been listed for sale.");percentInput.value="";priceInput.value="";await loadShareListings();}
+ button.disabled=false;
+}
+async function loadShareListings(){
+ const area=document.getElementById("shareListingList");
+ const {data:{user}}=await supabaseClient.auth.getUser();
+ const {data,error}=await supabaseClient.from("company_share_listings")
+  .select("id,company_id,seller_user_id,shares_total,shares_remaining,price_per_percent,status,created_at,player_companies(company_name)")
+  .eq("status","active").order("created_at",{ascending:false});
+ if(error){area.textContent="Could not load share listings: "+error.message;return;}
+ if(!data?.length){area.innerHTML='<p class="small">No shares are currently listed for sale.</p>';return;}
+ area.innerHTML="";
+ data.forEach(listing=>{
+  const item=document.createElement("article");item.className="business-card";
+  const name=document.createElement("h4");name.textContent=listing.player_companies?.company_name||"Company";
+  const info=document.createElement("div");info.className="business-meta";info.textContent=(Number(listing.shares_remaining)/100).toFixed(2)+"% available • "+money(listing.price_per_percent)+" per 1%";
+  item.append(name,info);
+  if(user && listing.seller_user_id!==user.id){
+   const amount=document.createElement("input");amount.type="number";amount.min="1";amount.max=String(listing.shares_remaining/100);amount.step="1";amount.placeholder="Percentage to buy";
+   const btn=document.createElement("button");btn.textContent="BUY SHARES";
+   btn.addEventListener("click",()=>buyCompanyShares(listing.id,amount,btn));
+   item.append(amount,btn);
+  }else{
+   const own=document.createElement("div");own.className="small";own.textContent="Your listing";item.append(own);
+  }
+  area.appendChild(item);
+ });
+}
+async function buyCompanyShares(listingId,percentInput,button){
+ const percent=Number(percentInput.value);
+ if(!Number.isSafeInteger(percent)||percent<1){showMessage("companyMessage","Enter a whole percentage to buy.");return;}
+ button.disabled=true;showMessage("companyMessage","Processing share purchase…");
+ const {data,error}=await supabaseClient.rpc("buy_company_shares",{p_listing_id:listingId,p_shares:percent*100});
+ if(error)showMessage("companyMessage",error.message);
+ else showMessage("companyMessage",data||"Shares purchased successfully.");
+ await Promise.all([refreshBalance(),loadShareListings(),loadCompanyMarketplace()]);
+ button.disabled=false;
+}
+
  const list=document.getElementById("companyList");
  const {data,error}=await supabaseClient.rpc("get_company_marketplace");
  if(error){list.textContent="Could not load companies: "+error.message;return;}
