@@ -91,6 +91,15 @@ button:disabled{opacity:.55}
   <div id="myBusinesses"><p class="small">Loading your businesses…</p></div>
  </div>
  <div class="section">
+  <h3>Company Empire — Shareholder Marketplace</h3>
+  <p class="note">Create a company and receive 100% ownership. Browse companies created by other players.</p>
+  <input id="companyName" maxlength="40" placeholder="Company name (3–40 characters)">
+  <input id="companyDescription" maxlength="250" placeholder="Company description (optional)">
+  <button id="createCompanyBtn" onclick="createCompany()">CREATE COMPANY</button>
+  <p id="companyMessage" class="message" aria-live="polite"></p>
+  <div id="companyList" class="business-grid"><p class="small">Loading companies…</p></div>
+ </div>
+ <div class="section">
   <h3>Dynasty Estates — Property Marketplace</h3>
   <p class="note">Explore apartments, homes, villas and estates. Buy with fictional game currency and build your empire.</p>
   <p id="propertyMessage" class="message" aria-live="polite"></p>
@@ -143,7 +152,7 @@ async function loadPlayer(){
  if(walletResult.error) document.getElementById("balance").textContent="Unavailable";
  else if(walletResult.data) document.getElementById("balance").textContent=money(walletResult.data.balance);
  else document.getElementById("balance").textContent="R0.00";
- await Promise.all([loadLoans(),loadCars(),loadGarage(),loadBusinessMarketplace(),loadMyBusinesses(),loadProperties(),loadMyProperties()]);
+ await Promise.all([loadLoans(),loadCars(),loadGarage(),loadBusinessMarketplace(),loadMyBusinesses(),loadCompanyMarketplace(),loadProperties(),loadMyProperties()]);
 }
 async function loadLoans(){
  const area=document.getElementById("loanList");
@@ -305,6 +314,38 @@ async function purchaseBusiness(businessId,button){
  else showMessage("businessMessage",data||"Business purchased successfully!");
  await Promise.all([refreshBalance(),loadMyBusinesses()]);
  button.disabled=false;
+}
+
+async function loadCompanyMarketplace(){
+ const list=document.getElementById("companyList");
+ const {data,error}=await supabaseClient.rpc("get_company_marketplace");
+ if(error){list.textContent="Could not load companies: "+error.message;return;}
+ if(!data?.length){list.innerHTML='<p class="small">No player companies yet. Create the first one.</p>';return;}
+ list.innerHTML="";
+ data.forEach(company=>{
+  const item=document.createElement("article");item.className="business-card";
+  const name=document.createElement("h4");name.textContent=company.company_name;
+  const description=document.createElement("div");description.className="business-meta";description.textContent=company.description||"No description provided.";
+  const founder=document.createElement("div");founder.className="business-meta";founder.textContent="Founder: "+String(company.founder_id).slice(0,8)+"…";
+  const shares=document.createElement("div");shares.className="business-price";shares.textContent=(Number(company.total_shares)/100).toFixed(2)+"% currently allocated";
+  item.append(name,description,founder,shares);list.appendChild(item);
+ });
+}
+async function createCompany(){
+ const nameInput=document.getElementById("companyName");
+ const descriptionInput=document.getElementById("companyDescription");
+ const name=nameInput.value.trim();
+ if(name.length<3||name.length>40){showMessage("companyMessage","Company name must be between 3 and 40 characters.");return;}
+ const btn=document.getElementById("createCompanyBtn");btn.disabled=true;
+ showMessage("companyMessage","Creating your company…");
+ const {data,error}=await supabaseClient.rpc("create_company",{p_company_name:name,p_description:descriptionInput.value.trim()});
+ if(error)showMessage("companyMessage",error.message);
+ else{
+  showMessage("companyMessage","Company created! You own 100% of it.");
+  nameInput.value="";descriptionInput.value="";
+  await loadCompanyMarketplace();
+ }
+ btn.disabled=false;
 }
 
 async function loadProperties(){
