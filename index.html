@@ -325,6 +325,17 @@ async function loadCompanyMarketplace(){
  const {data,error}=await supabaseClient.rpc("get_company_marketplace");
  if(error){list.textContent="Could not load companies: "+error.message;return;}
  if(!data?.length){list.innerHTML='<p class="small">No player companies yet. Create the first one.</p>';return;}
+ const [ownedResult,businessResult,linksResult]=await Promise.all([
+  supabaseClient.from("player_companies").select("id,treasury_balance").eq("owner_user_id",user.id),
+  supabaseClient.from("player_businesses").select("id,business_inventory(name)").eq("user_id",user.id),
+  supabaseClient.from("company_businesses").select("company_id,player_business_id")
+ ]);
+ if(ownedResult.error){list.textContent="Could not load company treasuries: "+ownedResult.error.message;return;}
+ if(businessResult.error){list.textContent="Could not load your businesses: "+businessResult.error.message;return;}
+ if(linksResult.error){list.textContent="Could not load company business links: "+linksResult.error.message;return;}
+ const ownedMap=new Map((ownedResult.data||[]).map(row=>[String(row.id),row]));
+ const linkedIds=new Set((linksResult.data||[]).map(row=>String(row.player_business_id)));
+ const availableBusinesses=(businessResult.data||[]).filter(row=>!linkedIds.has(String(row.id)));
  list.innerHTML="";
  data.forEach(company=>{
   const item=document.createElement("article");item.className="business-card";
@@ -334,6 +345,27 @@ async function loadCompanyMarketplace(){
   const shares=document.createElement("div");shares.className="business-price";shares.textContent=(Number(company.total_shares)/100).toFixed(2)+"% currently allocated";
   item.append(name,description,founder,shares);
   if(user && company.founder_id===user.id){
+   const treasury=ownedMap.get(String(company.company_id));
+   const treasuryLine=document.createElement("div");treasuryLine.className="business-price";treasuryLine.textContent="Company treasury: "+money(treasury?.treasury_balance||0);
+   item.appendChild(treasuryLine);
+
+   const dividendHeading=document.createElement("strong");dividendHeading.textContent="Declare shareholder dividends";
+   const dividendAmount=document.createElement("input");dividendAmount.type="number";dividendAmount.min="1";dividendAmount.step="1";dividendAmount.placeholder="Dividend amount (virtual R)";
+   const dividendBtn=document.createElement("button");dividendBtn.textContent="PAY SHAREHOLDER DIVIDENDS";
+   dividendBtn.addEventListener("click",()=>payCompanyDividends(company.company_id,dividendAmount,dividendBtn));
+   item.append(dividendHeading,dividendAmount,dividendBtn);
+
+   const businessHeading=document.createElement("strong");businessHeading.textContent="Connect one of your businesses";
+   const businessSelect=document.createElement("select");businessSelect.style.width="100%";businessSelect.style.padding="14px";businessSelect.style.marginTop="12px";businessSelect.style.background="#171a21";businessSelect.style.border="1px solid #444";businessSelect.style.borderRadius="9px";businessSelect.style.color="#fff";businessSelect.style.fontSize="15px";
+   const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose an unassigned business";businessSelect.appendChild(placeholder);
+   availableBusinesses.forEach(business=>{
+    const option=document.createElement("option");option.value=business.id;option.textContent=business.business_inventory?.name||("Business #"+business.id);businessSelect.appendChild(option);
+   });
+   const connectBtn=document.createElement("button");connectBtn.textContent="CONNECT BUSINESS TO COMPANY";connectBtn.disabled=availableBusinesses.length===0;
+   connectBtn.addEventListener("click",()=>assignBusinessToCompany(company.company_id,businessSelect,connectBtn));
+   item.append(businessHeading,businessSelect,connectBtn);
+   if(availableBusinesses.length===0){const noBusiness=document.createElement("div");noBusiness.className="small";noBusiness.textContent="No unassigned businesses available. Buy a business first, or connect it to another company.";item.appendChild(noBusiness);}
+
    const heading=document.createElement("strong");heading.textContent="List your shares for sale";
    const percent=document.createElement("input");percent.type="number";percent.min="1";percent.max="100";percent.step="1";percent.placeholder="Percentage to sell";
    const price=document.createElement("input");price.type="number";price.min="1";price.step="1";price.placeholder="Price per 1% (virtual R)";
@@ -343,6 +375,26 @@ async function loadCompanyMarketplace(){
   }
   list.appendChild(item);
  });
+}
+async function assignBusinessToCompany(companyId,select,button){
+ const businessId=Number(select.value);
+ if(!Number.isSafeInteger(businessId)||businessId<=0){showMessage("companyMessage","Choose a business first.");return;}
+ button.disabled=true;showMessage("companyMessage","Connecting business to company…");
+ const {data,error}=await supabaseClient.rpc("assign_business_to_company",{p_company_id:companyId,p_player_business_id:businessId});
+ if(error)showMessage("companyMessage",error.message);
+ else showMessage("companyMessage",data||"Business connected to company.");
+ await loadCompanyMarketplace();
+ button.disabled=false;
+}
+async function payCompanyDividends(companyId,input,button){
+ const amount=Number(input.value);
+ if(!Number.isSafeInteger(amount)||amount<=0){showMessage("companyMessage","Enter a positive whole-number dividend amount.");return;}
+ button.disabled=true;showMessage("companyMessage","Distributing shareholder dividends…");
+ const {data,error}=await supabaseClient.rpc("pay_company_dividends",{p_company_id:companyId,p_amount:amount});
+ if(error)showMessage("companyMessage",error.message);
+ else{showMessage("companyMessage","Dividends paid: "+money(data)+".");input.value="";}
+ await Promise.all([refreshBalance(),loadCompanyMarketplace()]);
+ button.disabled=false;
 }
 async function listCompanyShares(companyId,percentInput,priceInput,button){
  const percent=Number(percentInput.value),price=Number(priceInput.value);
