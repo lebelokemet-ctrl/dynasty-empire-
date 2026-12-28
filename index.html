@@ -23,7 +23,7 @@ button:disabled{opacity:.55}
 .hidden{display:none}
 .page-section{display:none}
 .page-section.page-active{display:block}
-.bottom-nav{position:fixed;z-index:1000;left:50%;bottom:12px;transform:translateX(-50%);width:min(720px,calc(100% - 28px));display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:7px;background:rgba(35,37,43,.96);border:1px solid #41434a;border-radius:28px;box-shadow:0 8px 30px #0009;backdrop-filter:blur(18px)}
+.bottom-nav{position:fixed;z-index:1000;left:50%;bottom:12px;transform:translateX(-50%);width:min(720px,calc(100% - 28px));display:grid;grid-template-columns:repeat(7,1fr);gap:5px;padding:7px;background:rgba(35,37,43,.96);border:1px solid #41434a;border-radius:28px;box-shadow:0 8px 30px #0009;backdrop-filter:blur(18px)}
 .nav-button{margin:0;min-width:0;padding:10px 3px;background:transparent;color:#92959d;border:0;border-radius:22px;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
 .nav-button .nav-icon{font-size:20px;line-height:1}
 .nav-button.active{background:#45474e;color:#fff}
@@ -76,6 +76,21 @@ button:disabled{opacity:.55}
    <button type="button" onclick="showPage('market')">EXPLORE MARKET</button>
    <button type="button" onclick="showPage('portfolio')">MY PORTFOLIO</button>
    <button type="button" onclick="showPage('empire')">MY EMPIRE</button>
+  </div>
+ </div>
+ <div class="section page-section" data-page="players">
+  <h3>Player Profile</h3>
+  <p class="note">Choose a unique username so other players can find you. Use 3–20 letters, numbers or underscores.</p>
+  <label for="newUsername" class="small">Your username</label>
+  <input id="newUsername" maxlength="20" autocomplete="off" placeholder="Choose a username">
+  <button id="saveUsernameBtn" type="button" onclick="changeUsername()">SAVE USERNAME</button>
+  <p id="usernameMessage" class="message" aria-live="polite"></p>
+  <div class="section">
+   <h3>Find Players</h3>
+   <p class="note">Search by username. Only public usernames are shown.</p>
+   <input id="playerSearchInput" maxlength="20" autocomplete="off" placeholder="Search players…" onkeydown="if(event.key==='Enter') searchPlayers()">
+   <button id="playerSearchBtn" type="button" class="secondary" onclick="searchPlayers()">SEARCH PLAYERS</button>
+   <div id="playerSearchResults" aria-live="polite"><p class="small">Enter at least two characters to search.</p></div>
   </div>
  </div>
  <div class="section page-section" data-page="bank">
@@ -146,6 +161,7 @@ button:disabled{opacity:.55}
   <button type="button" class="nav-button" data-nav="portfolio" onclick="showPage('portfolio')"><span class="nav-icon">▤</span><span>Portfolio</span></button>
   <button type="button" class="nav-button" data-nav="businesses" onclick="showPage('businesses')"><span class="nav-icon">▰</span><span>Businesses</span></button>
   <button type="button" class="nav-button" data-nav="empire" onclick="showPage('empire')"><span class="nav-icon">♛</span><span>Empire</span></button>
+  <button type="button" class="nav-button" data-nav="players" onclick="showPage('players')"><span class="nav-icon">♙</span><span>Players</span></button>
  </nav>
 </main>
 
@@ -210,8 +226,9 @@ async function loadPlayer(){
   supabaseClient.from("wallets").select("balance").eq("user_id",user.id).maybeSingle()
  ]);
  if(profileResult.error) showMessage("transferMessage","Could not load player profile: "+profileResult.error.message);
- const username=profileResult.data?.username || user.email || "Player";
+ const username=profileResult.data?.username || "Player";
  document.getElementById("playerLabel").textContent="Signed in as @"+username;
+ document.getElementById("newUsername").value=profileResult.data?.username || "";
  if(walletResult.error) document.getElementById("balance").textContent="Unavailable";
  else if(walletResult.data) document.getElementById("balance").textContent=money(walletResult.data.balance);
  else document.getElementById("balance").textContent="R0.00";
@@ -605,6 +622,51 @@ async function purchaseProperty(propertyId,button){
  else showMessage("propertyMessage",data||"Property purchase successful!");
  await Promise.all([refreshBalance(),loadMyProperties()]);
  button.disabled=false;
+}
+
+async function changeUsername(){
+ const input=document.getElementById("newUsername");
+ const username=input.value.trim();
+ const button=document.getElementById("saveUsernameBtn");
+ if(!/^[A-Za-z0-9_]{3,20}$/.test(username)){
+  showMessage("usernameMessage","Use 3–20 letters, numbers or underscores.");
+  return;
+ }
+ button.disabled=true;
+ showMessage("usernameMessage","Saving username…");
+ try{
+  const {data,error}=await supabaseClient.rpc("change_my_username",{p_username:username});
+  if(error) showMessage("usernameMessage",error.message);
+  else{
+   showMessage("usernameMessage","Username updated to @"+data+".");
+   document.getElementById("playerLabel").textContent="Signed in as @"+data;
+  }
+ }catch(error){
+  showMessage("usernameMessage","Could not save username: "+(error?.message||String(error)));
+ }finally{button.disabled=false;}
+}
+
+async function searchPlayers(){
+ const input=document.getElementById("playerSearchInput");
+ const query=input.value.trim();
+ const area=document.getElementById("playerSearchResults");
+ const button=document.getElementById("playerSearchBtn");
+ if(query.length<2){area.textContent="Enter at least two characters.";return;}
+ button.disabled=true;
+ area.textContent="Searching players…";
+ try{
+  const {data,error}=await supabaseClient.rpc("search_players",{p_query:query});
+  if(error){area.textContent="Search failed: "+error.message;return;}
+  area.innerHTML="";
+  if(!data?.length){area.textContent="No players found.";}
+  else data.forEach(player=>{
+   const row=document.createElement("div");row.className="transaction";
+   const name=document.createElement("strong");name.textContent="@"+player.username;
+   row.appendChild(name);area.appendChild(row);
+  });
+ }catch(error){
+  area.textContent="Search failed: "+(error?.message||String(error));
+ }finally{button.disabled=false;}
 }
 
 async function refreshBalance(){
