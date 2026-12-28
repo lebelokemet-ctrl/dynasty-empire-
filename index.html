@@ -59,6 +59,7 @@ button:disabled{opacity:.55}
   <button id="signInBtn" onclick="signIn()">SIGN IN</button>
   <button id="signUpBtn" class="secondary" onclick="signUp()">CREATE ACCOUNT</button>
  </div>
+ <button id="resendConfirmBtn" class="secondary" onclick="resendConfirmation()">RESEND CONFIRMATION EMAIL</button>
  <p id="authMessage" class="message" aria-live="polite"></p>
 </section>
 
@@ -709,6 +710,25 @@ async function signUp(){
   setBusy(false);
  }
 }
+async function resendConfirmation(){
+ const email=document.getElementById("email").value.trim();
+ if(!email){showMessage("authMessage","Enter your account email first.");return;}
+ const button=document.getElementById("resendConfirmBtn");
+ button.disabled=true;
+ showMessage("authMessage","Sending a fresh confirmation email…");
+ try{
+  const {error}=await supabaseClient.auth.resend({
+   type:"signup",
+   email,
+   options:{emailRedirectTo:"https://lebelokemet-ctrl.github.io/dynasty-empire/"}
+  });
+  if(error) showMessage("authMessage","Could not resend confirmation: "+error.message);
+  else showMessage("authMessage","A new confirmation email has been requested. Check your inbox and use the newest email.");
+ }catch(error){
+  showMessage("authMessage","Could not resend confirmation: "+(error?.message||String(error)));
+ }finally{button.disabled=false;}
+}
+
 async function signOut(){
  await supabaseClient.auth.signOut();
  document.getElementById("auth").classList.remove("hidden");
