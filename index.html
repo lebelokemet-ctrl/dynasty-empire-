@@ -87,9 +87,8 @@ async function loadPlayer(){
  document.getElementById("game").classList.remove("hidden");
  showMessage("transferMessage","");
  const setup=
- if(setup.error && !/already|exists/i.test(setup.error.message)){
-  showMessage("transferMessage","Account setup: "+setup.error.message);
- }
+ 
+  
  const [profileResult,walletResult]=await Promise.all([
   supabaseClient.from("profiles").select("username").eq("id",user.id).maybeSingle(),
   supabaseClient.from("wallets").select("balance").eq("user_id",user.id).maybeSingle()
