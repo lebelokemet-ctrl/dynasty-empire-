@@ -30,7 +30,7 @@ button:disabled{opacity:.55}
 .car h4{margin:0 0 7px;color:#f0d18b;font-size:17px}
 .car .price{font-size:20px;font-weight:bold;margin:12px 0}
 .car button{margin-top:4px}
-.property-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:14px}.property-card{background:#171a21;border:1px solid #665638;border-radius:14px;padding:16px;overflow:hidden}.property-photo{display:block;width:calc(100% + 32px);height:170px;object-fit:cover;margin:-16px -16px 16px;background:#242832}.property-card h4{margin:0 0 7px;color:#f0d18b;font-size:17px}.property-price{font-size:20px;font-weight:bold;margin:12px 0}.property-meta{color:#aaa;font-size:13px}
+.property-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:14px}.property-card{background:#171a21;border:1px solid #665638;border-radius:14px;padding:16px;overflow:hidden}.property-photo{display:block;width:calc(100% + 32px);height:170px;object-fit:cover;margin:-16px -16px 16px;background:#242832}.property-card h4{margin:0 0 7px;color:#f0d18b;font-size:17px}.property-price{font-size:20px;font-weight:bold;margin:12px 0}.property-meta{color:#aaa;font-size:13px}.business-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:14px}.business-card{background:#171a21;border:1px solid #665638;border-radius:14px;padding:16px;overflow:hidden}.business-photo{display:block;width:calc(100% + 32px);height:160px;object-fit:cover;margin:-16px -16px 16px;background:#242832}.business-card h4{margin:0 0 7px;color:#f0d18b;font-size:17px}.business-price{font-size:20px;font-weight:bold;margin:10px 0}.business-meta{color:#aaa;font-size:13px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -70,6 +70,16 @@ button:disabled{opacity:.55}
  <div class="section">
   <h3>My garage</h3>
   <div id="garage"><p class="small">Loading your cars…</p></div>
+ </div>
+ <div class="section">
+  <h3>Business Empire — Marketplace</h3>
+  <p class="note">Buy businesses to build your empire. Owned businesses earn fictional income for every completed hour, including while you are offline.</p>
+  <p id="businessMessage" class="message" aria-live="polite"></p>
+  <div id="businessList" class="business-grid"><p class="small">Loading businesses…</p></div>
+ </div>
+ <div class="section">
+  <h3>My Businesses — Income Portfolio</h3>
+  <div id="myBusinesses"><p class="small">Loading your businesses…</p></div>
  </div>
  <div class="section">
   <h3>Dynasty Estates — Property Marketplace</h3>
@@ -112,6 +122,8 @@ async function loadPlayer(){
  document.getElementById("auth").classList.add("hidden");
  document.getElementById("game").classList.remove("hidden");
  showMessage("transferMessage","");
+ const incomeResult=await supabaseClient.rpc("collect_business_income");
+ if(incomeResult.error) showMessage("businessMessage","Income update: "+incomeResult.error.message);
  const [profileResult,walletResult]=await Promise.all([
   supabaseClient.from("profiles").select("username").eq("id",user.id).maybeSingle(),
   supabaseClient.from("wallets").select("balance").eq("user_id",user.id).maybeSingle()
@@ -122,7 +134,7 @@ async function loadPlayer(){
  if(walletResult.error) document.getElementById("balance").textContent="Unavailable";
  else if(walletResult.data) document.getElementById("balance").textContent=money(walletResult.data.balance);
  else document.getElementById("balance").textContent="R0.00";
- await Promise.all([loadCars(),loadGarage(),loadProperties(),loadMyProperties()]);
+ await Promise.all([loadCars(),loadGarage(),loadBusinessMarketplace(),loadMyBusinesses(),loadProperties(),loadMyProperties()]);
 }
 async function loadCars(){
  const list=document.getElementById("carList");
@@ -177,6 +189,58 @@ async function purchaseCar(carId,button){
  if(error) showMessage("marketMessage",error.message);
  else showMessage("marketMessage",data||"Purchase successful!");
  await Promise.all([refreshBalance(),loadGarage()]);
+ button.disabled=false;
+}
+
+
+async function loadBusinessMarketplace(){
+ const list=document.getElementById("businessList");
+ const {data,error}=await supabaseClient.from("business_inventory").select("id,name,business_type,location,purchase_price,income_per_hour").order("purchase_price",{ascending:true});
+ if(error){list.textContent="Could not load businesses: "+error.message;return;}
+ if(!data?.length){list.textContent="No businesses are available yet.";return;}
+ list.innerHTML="";
+ const photos={
+  "Transport":"https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=900&q=80",
+  "Restaurant":"https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=900&q=80",
+  "Retail":"https://images.unsplash.com/photo-1519567241046-7f570eee3ce6?auto=format&fit=crop&w=900&q=80",
+  "Energy":"https://images.unsplash.com/photo-1516937941344-00b4e0337589?auto=format&fit=crop&w=900&q=80",
+  "Hospitality":"https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=80"
+ };
+ data.forEach(business=>{
+  const item=document.createElement("article");item.className="business-card";
+  const img=document.createElement("img");img.className="business-photo";img.src=photos[business.business_type]||photos["Retail"];img.alt=business.name;img.loading="lazy";img.onerror=()=>{img.style.display="none";};
+  const name=document.createElement("h4");name.textContent=business.name;
+  const meta=document.createElement("div");meta.className="business-meta";meta.textContent=business.business_type+" • "+business.location;
+  const price=document.createElement("div");price.className="business-price";price.textContent=money(business.purchase_price);
+  const income=document.createElement("div");income.className="business-meta";income.textContent="Income: "+money(business.income_per_hour)+" per hour";
+  const btn=document.createElement("button");btn.textContent="BUY BUSINESS";btn.addEventListener("click",()=>purchaseBusiness(business.id,btn));
+  item.append(img,name,meta,price,income,btn);list.appendChild(item);
+ });
+}
+async function loadMyBusinesses(){
+ const area=document.getElementById("myBusinesses");
+ const {data,error}=await supabaseClient.from("player_businesses").select("id,purchased_at,last_collected_at,performance,business_inventory(name,business_type,location,purchase_price,income_per_hour)").order("purchased_at",{ascending:false});
+ if(error){area.textContent="Could not load your businesses: "+error.message;return;}
+ if(!data?.length){area.innerHTML='<p class="small">You do not own any businesses yet. Buy your first business above.</p>';return;}
+ area.innerHTML="";
+ data.forEach(entry=>{
+  const business=entry.business_inventory;
+  const row=document.createElement("div");row.className="transaction";
+  const details=document.createElement("div");
+  const name=document.createElement("strong");name.textContent=business?business.name:"Business";
+  const info=document.createElement("div");info.className="small";info.textContent=business?business.location+" • Performance "+entry.performance+"%":"Owned";
+  details.append(name,info);
+  const earnings=document.createElement("strong");earnings.textContent=business?money(Math.floor(business.income_per_hour*entry.performance/100))+"/hr":"";
+  row.append(details,earnings);area.appendChild(row);
+ });
+ const note=document.createElement("p");note.className="note";note.textContent="Income is credited in completed hourly periods when you sign in. Your next collection keeps any unfinished hour.";area.appendChild(note);
+}
+async function purchaseBusiness(businessId,button){
+ button.disabled=true;showMessage("businessMessage","Processing business purchase…");
+ const {data,error}=await supabaseClient.rpc("purchase_business",{p_business_id:businessId});
+ if(error)showMessage("businessMessage",error.message);
+ else showMessage("businessMessage",data||"Business purchased successfully!");
+ await Promise.all([refreshBalance(),loadMyBusinesses()]);
  button.disabled=false;
 }
 
