@@ -137,6 +137,26 @@ function setBusy(busy){
   if(button) button.disabled=busy;
  });
 }
+let incomeCollectionTimer = null;
+
+function startAutomaticIncomeCollection(){
+ if(incomeCollectionTimer !== null) return;
+ incomeCollectionTimer = setInterval(async()=>{
+  const {data:{user}} = await supabaseClient.auth.getUser();
+  if(!user) return;
+  const {error} = await supabaseClient.rpc("collect_business_income");
+  if(error){
+   showMessage("businessMessage","Automatic income update: "+error.message);
+   return;
+  }
+  await Promise.all([
+   refreshBalance(),
+   loadMyBusinesses(),
+   loadCompanyMarketplace()
+  ]);
+ },60000);
+}
+
 async function loadPlayer(){
  const {data:{user},error:userError}=await supabaseClient.auth.getUser();
  if(userError || !user){document.getElementById("auth").classList.remove("hidden");document.getElementById("game").classList.add("hidden");return;}
@@ -145,6 +165,7 @@ async function loadPlayer(){
  showMessage("transferMessage","");
  const incomeResult=await supabaseClient.rpc("collect_business_income");
  if(incomeResult.error) showMessage("businessMessage","Income update: "+incomeResult.error.message);
+ else startAutomaticIncomeCollection();
  const [profileResult,walletResult]=await Promise.all([
   supabaseClient.from("profiles").select("username").eq("id",user.id).maybeSingle(),
   supabaseClient.from("wallets").select("balance").eq("user_id",user.id).maybeSingle()
