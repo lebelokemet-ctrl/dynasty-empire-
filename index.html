@@ -492,13 +492,15 @@ async function loadCompanyMarketplace(){
    item.append(businessHeading,businessSelect,connectBtn);
    if(availableBusinesses.length===0){const noBusiness=document.createElement("div");noBusiness.className="small";noBusiness.textContent="No unassigned businesses available. Buy a business first, or connect it to another company.";item.appendChild(noBusiness);}
 
-   const heading=document.createElement("strong");heading.textContent="List your shares for sale";
-   const percent=document.createElement("input");percent.type="number";percent.min="1";percent.max="100";percent.step="1";percent.placeholder="Percentage to sell";
-   const price=document.createElement("input");price.type="number";price.min="1";price.step="1";price.placeholder="Price per 1% (virtual R)";
-   const btn=document.createElement("button");btn.textContent="LIST SHARES FOR SALE";
-   btn.addEventListener("click",()=>listCompanyShares(company.company_id,percent,price,btn));
-   item.append(heading,percent,price,btn);
   }
+
+  const sellHeading=document.createElement("strong");sellHeading.textContent="Sell your shares";
+  const sellNote=document.createElement("div");sellNote.className="business-meta";sellNote.textContent="Shareholders can list their own shares here. Enter the percentage you want to sell and the price per 1%.";
+  const percent=document.createElement("input");percent.type="number";percent.min="1";percent.max="100";percent.step="1";percent.placeholder="Percentage to sell";
+  const price=document.createElement("input");price.type="number";price.min="1";price.step="1";price.placeholder="Price per 1% (virtual R)";
+  const sellBtn=document.createElement("button");sellBtn.textContent="LIST SHARES FOR SALE";
+  sellBtn.addEventListener("click",()=>listCompanyShares(company.company_id,percent,price,sellBtn));
+  item.append(sellHeading,sellNote,percent,price,sellBtn);
   list.appendChild(item);
  });
 }
@@ -561,7 +563,7 @@ async function listCompanyShares(companyId,percentInput,priceInput,button){
  button.disabled=true;showMessage("companyMessage","Creating share listing…");
  const {data,error}=await supabaseClient.rpc("list_company_shares",{p_company_id:companyId,p_shares:percent*100,p_price_per_percent:price});
  if(error)showMessage("companyMessage",error.message);
- else{showMessage("companyMessage","Your shares have been listed for sale.");percentInput.value="";priceInput.value="";await loadShareListings();}
+ else{showMessage("companyMessage","Your shares have been listed for sale.");percentInput.value="";priceInput.value="";await Promise.all([loadShareListings(),loadCompanyMarketplace()]);}
  button.disabled=false;
 }
 async function loadShareListings(){
