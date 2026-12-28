@@ -344,6 +344,10 @@ async function loadCompanyMarketplace(){
   const founder=document.createElement("div");founder.className="business-meta";founder.textContent="Founder: "+String(company.founder_id).slice(0,8)+"…";
   const shares=document.createElement("div");shares.className="business-price";shares.textContent=(Number(company.total_shares)/100).toFixed(2)+"% currently allocated";
   item.append(name,description,founder,shares);
+  const registerHeading=document.createElement("strong");registerHeading.textContent="Shareholder register";
+  const registerArea=document.createElement("div");registerArea.className="business-meta";registerArea.textContent="Loading shareholders…";
+  item.append(registerHeading,registerArea);
+  loadCompanyShareholders(company.company_id,registerArea);
   if(user && company.founder_id===user.id){
    const treasury=ownedMap.get(String(company.company_id));
    const treasuryLine=document.createElement("div");treasuryLine.className="business-price";treasuryLine.textContent="Company treasury: "+money(treasury?.treasury_balance||0);
@@ -374,6 +378,18 @@ async function loadCompanyMarketplace(){
    item.append(heading,percent,price,btn);
   }
   list.appendChild(item);
+ });
+}
+async function loadCompanyShareholders(companyId,area){
+ const {data,error}=await supabaseClient.rpc("get_company_shareholders",{p_company_id:companyId});
+ if(error){area.textContent="Could not load shareholders: "+error.message;return;}
+ area.innerHTML="";
+ if(!data?.length){area.textContent="No shareholders found.";return;}
+ data.forEach(holder=>{
+  const line=document.createElement("div");line.className="business-meta";
+  const percent=Number(holder.ownership_percent).toFixed(2);
+  line.textContent=(holder.username||"Player")+" — "+percent+"% ("+Number(holder.shares).toLocaleString()+" shares)";
+  area.appendChild(line);
  });
 }
 async function assignBusinessToCompany(companyId,select,button){
