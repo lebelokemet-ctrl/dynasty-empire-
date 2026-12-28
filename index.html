@@ -1,116 +1,144 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DYNASTY EMPIRE</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;padding:22px;
- background:#090b10;color:white;
- font-family:Arial,sans-serif;
-}
+body{margin:0;padding:22px;background:#090b10;color:#fff;font-family:Arial,sans-serif;max-width:760px;margin-inline:auto}
 header{display:flex;justify-content:space-between;align-items:center}
 .logo{color:#d6b46a;font-size:25px;font-weight:bold;letter-spacing:3px}
 .small{color:#aaa;font-size:13px}
-.card{
- background:linear-gradient(135deg,#29251c,#111318);
- border:1px solid #806b3d;
- border-radius:18px;padding:24px;margin-top:28px;
-}
+.card{background:linear-gradient(135deg,#29251c,#111318);border:1px solid #806b3d;border-radius:18px;padding:24px;margin-top:24px}
 .gold{color:#d6b46a}
-.balance{font-size:36px;font-weight:bold;margin:15px 0}
-.section{margin-top:30px}
-input{
- width:100%;padding:15px;margin-top:12px;
- background:#171a21;border:1px solid #444;
- border-radius:9px;color:white;font-size:16px;
-}
-button{
- width:100%;padding:15px;margin-top:12px;
- background:#d6b46a;color:#111;
- border:0;border-radius:9px;font-weight:bold;
-}
-.transaction{
- display:flex;justify-content:space-between;
- padding:16px 0;border-bottom:1px solid #292c33;
- font-size:14px;
-}
+.balance{font-size:36px;font-weight:bold;margin:15px 0;overflow-wrap:anywhere}
+.section{margin-top:28px}
+input{width:100%;padding:15px;margin-top:12px;background:#171a21;border:1px solid #444;border-radius:9px;color:#fff;font-size:16px}
+button{width:100%;padding:15px;margin-top:12px;background:#d6b46a;color:#111;border:0;border-radius:9px;font-weight:bold;font-size:15px}
+button.secondary{background:#242832;color:#fff;border:1px solid #555}
+button:disabled{opacity:.55}
+.transaction{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #292c33;font-size:14px}
+.hidden{display:none}
+.message{min-height:20px;color:#f0c878;font-size:14px;line-height:1.4}
+.note{color:#aaa;font-size:13px;line-height:1.5}
+.row{display:flex;gap:10px}
+.row button{flex:1}
 </style>
 </head>
 <body>
-
 <header>
- <div>
-  <div class="logo">DYNASTY</div>
-  <div class="small">PRIVATE EMPIRE</div>
- </div>
- <div class="gold">● DEMO</div>
+ <div><div class="logo">DYNASTY</div><div class="small">PRIVATE EMPIRE</div></div>
+ <div class="gold">● MULTIPLAYER</div>
 </header>
 
-<div class="card">
- <div class="small">YOUR VIRTUAL BALANCE</div>
- <div class="balance" id="balance">R100,000.00</div>
- <div class="small">Fictional game currency only</div>
-</div>
-
-<div class="section">
- <h3>Transfer virtual money</h3>
- <input id="username" placeholder="Player username">
- <input id="amount" type="number" placeholder="Amount">
- <button onclick="sendMoney()">SEND MONEY</button>
- <p class="small" id="message"></p>
-</div>
-
-<div class="section">
- <h3>Transaction history</h3>
- <div id="transactions">
-  <div class="transaction">
-   <span>Account created</span>
-   <span class="gold">+R100,000</span>
-  </div>
+<section id="auth" class="card">
+ <h2 id="authTitle">Welcome to Dynasty Empire</h2>
+ <p class="small">Sign in or create a player account. Game currency is fictional and has no cash value.</p>
+ <input id="email" type="email" autocomplete="email" placeholder="Email address">
+ <input id="password" type="password" autocomplete="current-password" placeholder="Password">
+ <div class="row">
+  <button id="signInBtn" onclick="signIn()">SIGN IN</button>
+  <button id="signUpBtn" class="secondary" onclick="signUp()">CREATE ACCOUNT</button>
  </div>
-</div>
+ <p id="authMessage" class="message" aria-live="polite"></p>
+</section>
+
+<main id="game" class="hidden">
+ <div class="row">
+  <p class="small" id="playerLabel">Player</p>
+  <button class="secondary" style="max-width:130px;margin-top:0" onclick="signOut()">SIGN OUT</button>
+ </div>
+ <div class="card">
+  <div class="small">YOUR VIRTUAL BALANCE</div>
+  <div class="balance" id="balance">Loading…</div>
+  <div class="small">Fictional game currency only</div>
+ </div>
+ <div class="section">
+  <h3>Transfer virtual money</h3>
+  <input id="username" autocomplete="off" placeholder="Recipient's player username">
+  <input id="amount" type="number" min="1" step="1" placeholder="Amount">
+  <button id="sendBtn" onclick="sendMoney()">SEND MONEY</button>
+  <p id="transferMessage" class="message" aria-live="polite"></p>
+ </div>
+ <div class="section">
+  <h3>Transaction history</h3>
+  <div id="transactions"><p class="small">Your recent transfers will appear here.</p></div>
+ </div>
+</main>
 
 <script>
-let balance = 100000;
+const SUPABASE_URL = "https://paxupgituolmfxsqudqc.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_WgbVYvbfBdYa--Wd3kWFiQ_5r1lkyYm";
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-function sendMoney(){
- const username=document.getElementById("username").value.trim();
- const amount=Number(document.getElementById("amount").value);
- const message=document.getElementById("message");
-
- if(!username || !Number.isFinite(amount) || amount<=0){
-  message.textContent="Enter a username and valid amount.";
-  return;
- }
-
- if(amount>balance){
-  message.textContent="Insufficient virtual funds.";
-  return;
- }
-
- balance-=amount;
- document.getElementById("balance").textContent=
- "R"+balance.toLocaleString("en-ZA",{minimumFractionDigits:2});
-
- const item=document.createElement("div");
- item.className="transaction";
- const name=document.createElement("span");
- name.textContent="Sent to @"+username;
- const value=document.createElement("span");
- value.className="gold";
- value.textContent="-R"+amount.toLocaleString("en-ZA");
- item.append(name,value);
- document.getElementById("transactions").prepend(item);
-
- message.textContent="Demo transfer recorded. No other player received money.";
- document.getElementById("username").value="";
- document.getElementById("amount").value="";
+const money = value => "R" + Number(value || 0).toLocaleString("en-ZA",{minimumFractionDigits:2,maximumFractionDigits:2});
+function showMessage(id,text){document.getElementById(id).textContent=text;}
+function setBusy(busy){
+ document.getElementById("signInBtn").disabled=busy;
+ document.getElementById("signUpBtn").disabled=busy;
+ document.getElementById("sendBtn").disabled=busy;
 }
+async function loadPlayer(){
+ const {data:{user},error:userError}=await supabaseClient.auth.getUser();
+ if(userError || !user){document.getElementById("auth").classList.remove("hidden");document.getElementById("game").classList.add("hidden");return;}
+ document.getElementById("auth").classList.add("hidden");
+ document.getElementById("game").classList.remove("hidden");
+ showMessage("transferMessage","");
+ const setup=await supabaseClient.rpc("create_player_account");
+ if(setup.error && !/already|exists/i.test(setup.error.message)){
+  showMessage("transferMessage","Account setup: "+setup.error.message);
+ }
+ const [profileResult,walletResult]=await Promise.all([
+  supabaseClient.from("profiles").select("username").eq("id",user.id).maybeSingle(),
+  supabaseClient.from("wallets").select("balance").eq("user_id",user.id).maybeSingle()
+ ]);
+ if(profileResult.error) showMessage("transferMessage","Could not load player profile: "+profileResult.error.message);
+ const username=profileResult.data?.username || user.email || "Player";
+ document.getElementById("playerLabel").textContent="Signed in as @"+username;
+ if(walletResult.error) document.getElementById("balance").textContent="Unavailable";
+ else if(walletResult.data) document.getElementById("balance").textContent=money(walletResult.data.balance);
+ else document.getElementById("balance").textContent="R0.00";
+}
+async function signIn(){
+ setBusy(true);showMessage("authMessage","Signing in…");
+ const {error}=await supabaseClient.auth.signInWithPassword({email:document.getElementById("email").value.trim(),password:document.getElementById("password").value});
+ if(error) showMessage("authMessage",error.message); else await loadPlayer();
+ setBusy(false);
+}
+async function signUp(){
+ setBusy(true);showMessage("authMessage","Creating your account…");
+ const {data,error}=await supabaseClient.auth.signUp({email:document.getElementById("email").value.trim(),password:document.getElementById("password").value});
+ if(error) showMessage("authMessage",error.message);
+ else if(data.session) await loadPlayer();
+ else showMessage("authMessage","Account created. Check your email to confirm it, then sign in.");
+ setBusy(false);
+}
+async function signOut(){
+ await supabaseClient.auth.signOut();
+ document.getElementById("auth").classList.remove("hidden");
+ document.getElementById("game").classList.add("hidden");
+}
+async function sendMoney(){
+ const recipient=document.getElementById("username").value.trim();
+ const amount=Number(document.getElementById("amount").value);
+ if(!recipient || !Number.isSafeInteger(amount) || amount<=0){showMessage("transferMessage","Enter a player username and a positive whole-number amount.");return;}
+ setBusy(true);showMessage("transferMessage","Processing transfer…");
+ const {error}=await supabaseClient.rpc("transfer_virtual_money",{p_recipient_username:recipient,p_amount:amount});
+ if(error) showMessage("transferMessage",error.message);
+ else{
+  showMessage("transferMessage","Transfer completed.");
+  document.getElementById("username").value="";
+  document.getElementById("amount").value="";
+  await loadPlayer();
+ }
+ setBusy(false);
+}
+supabaseClient.auth.onAuthStateChange((_event,session)=>{
+ if(session) setTimeout(loadPlayer,0);
+});
+loadPlayer();
 </script>
-
 </body>
 </html>
