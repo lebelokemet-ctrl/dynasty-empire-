@@ -152,7 +152,13 @@ button:disabled{opacity:.55}
  </div>
  <div class="section page-section" data-page="bank">
   <h3>Transaction history</h3>
-  <div id="transactions"><p class="small">Your recent transfers will appear here.</p></div>
+  <p class="small">Money you have sent to other players.</p>
+  <div id="transactions"><p class="small">Loading transaction history…</p></div>
+ </div>
+ <div class="section page-section" data-page="bank">
+  <h3>Income history</h3>
+  <p class="small">Money other players have sent to you.</p>
+  <div id="incomeHistory"><p class="small">Loading income history…</p></div>
  </div>
  <nav class="bottom-nav" aria-label="Main navigation">
   <button type="button" class="nav-button active" data-nav="home" onclick="showPage('home')"><span class="nav-icon">⌂</span><span>Home</span></button>
@@ -212,6 +218,39 @@ function startAutomaticIncomeCollection(){
  },60000);
 }
 
+async function loadMoneyHistory(){
+ const sentArea=document.getElementById("transactions");
+ const incomeArea=document.getElementById("incomeHistory");
+ const {data,error}=await supabaseClient.rpc("get_my_money_history");
+ if(error){
+  sentArea.textContent="Could not load transaction history: "+error.message;
+  incomeArea.textContent="Could not load income history: "+error.message;
+  return;
+ }
+ const sent=(data||[]).filter(item=>item.direction==="sent");
+ const received=(data||[]).filter(item=>item.direction==="income");
+ const render=(area,items,direction)=>{
+  area.innerHTML="";
+  if(!items.length){
+   area.innerHTML='<p class="small">'+(direction==="income"?"You have not received any player payments yet.":"You have not sent any player payments yet.")+'</p>';
+   return;
+  }
+  items.forEach(item=>{
+   const row=document.createElement("div");row.className="transaction";
+   const details=document.createElement("div");
+   const title=document.createElement("strong");
+   title.textContent=direction==="income"?"Money received from @"+item.sender_username:"Money sent to @"+item.recipient_username;
+   const info=document.createElement("div");info.className="small";
+   info.textContent=new Date(item.created_at).toLocaleString();
+   const amount=document.createElement("strong");
+   amount.textContent=(direction==="income"?"+":"−")+money(item.amount);
+   amount.className=direction==="income"?"income-amount":"";
+   details.append(title,info);row.append(details,amount);area.appendChild(row);
+  });
+ };
+ render(sentArea,sent,"sent");
+ render(incomeArea,received,"income");
+}
 async function loadPlayer(){
  const {data:{user},error:userError}=await supabaseClient.auth.getUser();
  if(userError || !user){document.getElementById("auth").classList.remove("hidden");document.getElementById("game").classList.add("hidden");return;}
@@ -232,7 +271,7 @@ async function loadPlayer(){
  if(walletResult.error) document.getElementById("balance").textContent="Unavailable";
  else if(walletResult.data) document.getElementById("balance").textContent=money(walletResult.data.balance);
  else document.getElementById("balance").textContent="R0.00";
- await Promise.all([loadLoans(),loadCars(),loadGarage(),loadBusinessMarketplace(),loadMyBusinesses(),loadCompanyMarketplace(),loadShareListings(),loadProperties(),loadMyProperties()]);
+ await Promise.all([loadLoans(),loadCars(),loadGarage(),loadBusinessMarketplace(),loadMyBusinesses(),loadCompanyMarketplace(),loadShareListings(),loadProperties(),loadMyProperties(),loadMoneyHistory()]);
 }
 async function loadLoans(){
  const area=document.getElementById("loanList");
