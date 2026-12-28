@@ -26,7 +26,7 @@ button:disabled{opacity:.55}
 .row{display:flex;gap:10px}
 .row button{flex:1}
 .car-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:14px}
-.car{background:#171a21;border:1px solid #45403a;border-radius:14px;padding:16px}
+.car{background:#171a21;border:1px solid #45403a;border-radius:14px;padding:16px;overflow:hidden}.car-photo{display:block;width:calc(100% + 32px);height:190px;object-fit:cover;margin:-16px -16px 16px;border-radius:13px 13px 0 0;background:#242832}.photo-credit{display:block;color:#999;font-size:10px;margin-top:8px}
 .car h4{margin:0 0 7px;color:#f0d18b;font-size:17px}
 .car .price{font-size:20px;font-weight:bold;margin:12px 0}
 .car button{margin-top:4px}
@@ -119,8 +119,27 @@ async function loadCars(){
  if(error){list.textContent="Could not load cars: "+error.message;return;}
  if(!data?.length){list.textContent="No cars are available yet.";return;}
  list.innerHTML="";
+ const carPhotos = [
+  {match:"mercedes",url:"https://commons.wikimedia.org/wiki/Special:FilePath/Mercedes-Benz_C63_AMG_Black_Series_Monaco.jpg",credit:"Photo: MrWalkr / Wikimedia Commons, CC BY-SA 4.0"},
+  {match:"audi",url:"https://commons.wikimedia.org/wiki/Special:FilePath/Audi_RS7_C8_DSC_7842.jpg",credit:"Photo: Alexander Migl / Wikimedia Commons, CC BY-SA 4.0"},
+  {match:"porsche",url:"https://commons.wikimedia.org/wiki/Special:FilePath/2024_Porsche_911_992_Carrera.jpg",credit:"Photo: Calreyn88 / Wikimedia Commons"},
+  {match:"ferrari",url:"https://commons.wikimedia.org/wiki/Special:FilePath/2025_Ferrari_Roma.jpg",credit:"Photo: Calreyn88 / Wikimedia Commons, CC BY-SA 4.0"},
+  {match:"lamborghini",url:"https://commons.wikimedia.org/wiki/Special:FilePath/Lambo_HURACAN.jpg",credit:"Photo: Accord14 / Wikimedia Commons"},
+  {match:"toyota",url:"https://commons.wikimedia.org/wiki/Special:FilePath/2024_Toyota_Supra.jpg",credit:"Photo: Wikimedia Commons"},
+  {match:"bmw",url:"https://commons.wikimedia.org/wiki/Special:FilePath/2024_BMW_M4_(G82)_Competition_DSC_7856.jpg",credit:"Photo: Alexander Migl / Wikimedia Commons, CC BY-SA 4.0"},
+  {match:"range rover",url:"https://commons.wikimedia.org/wiki/Special:FilePath/Range_Rover_Sport_2025.jpg",credit:"Photo: Calreyn88 / Wikimedia Commons, CC BY-SA 4.0"}
+ ];
  data.forEach(car=>{
   const item=document.createElement("article");item.className="car";
+  const searchName=(car.make+" "+car.model).toLowerCase();
+  const photo=carPhotos.find(p=>searchName.includes(p.match));
+  if(photo){
+   const img=document.createElement("img");img.className="car-photo";img.src=photo.url;img.alt=car.year+" "+car.make+" "+car.model;img.loading="lazy";
+   img.onerror=()=>{img.style.display="none";};
+   const credit=document.createElement("span");credit.className="photo-credit";credit.textContent=photo.credit;
+   item.append(img);
+   item.append(credit);
+  }
   const name=document.createElement("h4");name.textContent=car.year+" "+car.make+" "+car.model;
   const price=document.createElement("div");price.className="price";price.textContent=money(car.price);
   const btn=document.createElement("button");btn.textContent="BUY CAR";btn.addEventListener("click",()=>purchaseCar(car.id,btn));
