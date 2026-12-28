@@ -391,20 +391,6 @@ async function buyCompanyShares(listingId,percentInput,button){
  button.disabled=false;
 }
 
- const list=document.getElementById("companyList");
- const {data,error}=await supabaseClient.rpc("get_company_marketplace");
- if(error){list.textContent="Could not load companies: "+error.message;return;}
- if(!data?.length){list.innerHTML='<p class="small">No player companies yet. Create the first one.</p>';return;}
- list.innerHTML="";
- data.forEach(company=>{
-  const item=document.createElement("article");item.className="business-card";
-  const name=document.createElement("h4");name.textContent=company.company_name;
-  const description=document.createElement("div");description.className="business-meta";description.textContent=company.description||"No description provided.";
-  const founder=document.createElement("div");founder.className="business-meta";founder.textContent="Founder: "+String(company.founder_id).slice(0,8)+"…";
-  const shares=document.createElement("div");shares.className="business-price";shares.textContent=(Number(company.total_shares)/100).toFixed(2)+"% currently allocated";
-  item.append(name,description,founder,shares);list.appendChild(item);
- });
-}
 async function createCompany(){
  const nameInput=document.getElementById("companyName");
  const descriptionInput=document.getElementById("companyDescription");
