@@ -132,9 +132,10 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLI
 const money = value => "R" + Number(value || 0).toLocaleString("en-ZA",{minimumFractionDigits:2,maximumFractionDigits:2});
 function showMessage(id,text){document.getElementById(id).textContent=text;}
 function setBusy(busy){
- document.getElementById("signInBtn").disabled=busy;
- document.getElementById("signUpBtn").disabled=busy;
- document.getElementById("sendBtn").disabled=busy;
+ ["signInBtn","signUpBtn","sendBtn"].forEach(id=>{
+  const button=document.getElementById(id);
+  if(button) button.disabled=busy;
+ });
 }
 async function loadPlayer(){
  const {data:{user},error:userError}=await supabaseClient.auth.getUser();
@@ -461,18 +462,38 @@ async function refreshBalance(){
  document.getElementById("balance").textContent=error?"Unavailable":money(data?.balance);
 }
 async function signIn(){
- setBusy(true);showMessage("authMessage","Signing in…");
- const {error}=await supabaseClient.auth.signInWithPassword({email:document.getElementById("email").value.trim(),password:document.getElementById("password").value});
- if(error) showMessage("authMessage",error.message); else await loadPlayer();
- setBusy(false);
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ if(!email||!password){showMessage("authMessage","Enter your email and password first.");return;}
+ setBusy(true);
+ showMessage("authMessage","Signing in…");
+ try{
+  const {error}=await supabaseClient.auth.signInWithPassword({email,password});
+  if(error){showMessage("authMessage","Sign-in failed: "+error.message);return;}
+  showMessage("authMessage","Signed in. Loading your game…");
+  await loadPlayer();
+ }catch(error){
+  showMessage("authMessage","Something went wrong: "+(error?.message||String(error)));
+ }finally{
+  setBusy(false);
+ }
 }
 async function signUp(){
- setBusy(true);showMessage("authMessage","Creating your account…");
- const {data,error}=await supabaseClient.auth.signUp({email:document.getElementById("email").value.trim(),password:document.getElementById("password").value});
- if(error) showMessage("authMessage",error.message);
- else if(data.session) await loadPlayer();
- else showMessage("authMessage","Account created. Check your email to confirm it, then sign in.");
- setBusy(false);
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ if(!email||!password){showMessage("authMessage","Enter your email and password first.");return;}
+ setBusy(true);
+ showMessage("authMessage","Creating your account…");
+ try{
+  const {data,error}=await supabaseClient.auth.signUp({email,password});
+  if(error)showMessage("authMessage","Account creation failed: "+error.message);
+  else if(data.session)await loadPlayer();
+  else showMessage("authMessage","Account created. Check your email to confirm it, then sign in.");
+ }catch(error){
+  showMessage("authMessage","Something went wrong: "+(error?.message||String(error)));
+ }finally{
+  setBusy(false);
+ }
 }
 async function signOut(){
  await supabaseClient.auth.signOut();
