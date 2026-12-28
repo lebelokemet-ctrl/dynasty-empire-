@@ -23,7 +23,7 @@ button:disabled{opacity:.55}
 .hidden{display:none}
 .page-section{display:none}
 .page-section.page-active{display:block}
-.bottom-nav{position:fixed;z-index:1000;left:50%;bottom:12px;transform:translateX(-50%);width:min(720px,calc(100% - 28px));display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:7px;background:rgba(35,37,43,.96);border:1px solid #41434a;border-radius:28px;box-shadow:0 8px 30px #0009;backdrop-filter:blur(18px)}
+.bottom-nav{position:fixed;z-index:1000;left:50%;bottom:12px;transform:translateX(-50%);width:min(720px,calc(100% - 28px));display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:7px;background:rgba(35,37,43,.96);border:1px solid #41434a;border-radius:28px;box-shadow:0 8px 30px #0009;backdrop-filter:blur(18px)}
 .nav-button{margin:0;min-width:0;padding:10px 3px;background:transparent;color:#92959d;border:0;border-radius:22px;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
 .nav-button .nav-icon{font-size:20px;line-height:1}
 .nav-button.active{background:#45474e;color:#fff}
@@ -97,14 +97,14 @@ button:disabled{opacity:.55}
   <h3>My garage</h3>
   <div id="garage"><p class="small">Loading your cars…</p></div>
  </div>
- <div class="section page-section" data-page="market">
-  <h3>Business Empire — Marketplace</h3>
+ <div class="section page-section" data-page="businesses">
+  <h3>Business Market</h3>
   <p class="note">Buy businesses to build your empire. Owned businesses earn fictional income for every completed hour, including while you are offline.</p>
   <p id="businessMessage" class="message" aria-live="polite"></p>
   <div id="businessList" class="business-grid"><p class="small">Loading businesses…</p></div>
  </div>
- <div class="section page-section" data-page="portfolio">
-  <h3>My Businesses — Income Portfolio</h3>
+ <div class="section page-section" data-page="businesses">
+  <h3>My Businesses</h3>
   <div id="myBusinesses"><p class="small">Loading your businesses…</p></div>
  </div>
  <div class="section page-section" data-page="empire">
@@ -144,6 +144,7 @@ button:disabled{opacity:.55}
   <button type="button" class="nav-button" data-nav="bank" onclick="showPage('bank')"><span class="nav-icon">▣</span><span>Bank</span></button>
   <button type="button" class="nav-button" data-nav="market" onclick="showPage('market')"><span class="nav-icon">⌕</span><span>Market</span></button>
   <button type="button" class="nav-button" data-nav="portfolio" onclick="showPage('portfolio')"><span class="nav-icon">▤</span><span>Portfolio</span></button>
+  <button type="button" class="nav-button" data-nav="businesses" onclick="showPage('businesses')"><span class="nav-icon">▰</span><span>Businesses</span></button>
   <button type="button" class="nav-button" data-nav="empire" onclick="showPage('empire')"><span class="nav-icon">♛</span><span>Empire</span></button>
  </nav>
 </main>
