@@ -7,7 +7,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;padding:22px;background:#090b10;color:#fff;font-family:Arial,sans-serif;max-width:760px;margin-inline:auto}
+body{margin:0;padding:22px 18px 112px;background:#090b10;color:#fff;font-family:Arial,sans-serif;max-width:760px;margin-inline:auto}
 header{display:flex;justify-content:space-between;align-items:center}
 .logo{color:#d6b46a;font-size:25px;font-weight:bold;letter-spacing:3px}
 .small{color:#aaa;font-size:13px}
@@ -21,6 +21,17 @@ button.secondary{background:#242832;color:#fff;border:1px solid #555}
 button:disabled{opacity:.55}
 .transaction{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #292c33;font-size:14px}
 .hidden{display:none}
+.page-section{display:none}
+.page-section.page-active{display:block}
+.bottom-nav{position:fixed;z-index:1000;left:50%;bottom:12px;transform:translateX(-50%);width:min(720px,calc(100% - 28px));display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:7px;background:rgba(35,37,43,.96);border:1px solid #41434a;border-radius:28px;box-shadow:0 8px 30px #0009;backdrop-filter:blur(18px)}
+.nav-button{margin:0;min-width:0;padding:10px 3px;background:transparent;color:#92959d;border:0;border-radius:22px;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+.nav-button .nav-icon{font-size:20px;line-height:1}
+.nav-button.active{background:#45474e;color:#fff}
+.nav-button:focus-visible{outline:2px solid #8b9cff;outline-offset:2px}
+.page-heading{font-size:25px;margin:24px 0 8px}
+.home-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
+.home-actions button{margin:0;background:#242832;color:#fff;border:1px solid #444;border-radius:16px}
+@media(max-width:430px){body{padding-left:14px;padding-right:14px}.nav-button{font-size:11px}.nav-button .nav-icon{font-size:18px}.card{padding:18px}}
 .message{min-height:20px;color:#f0c878;font-size:14px;line-height:1.4}
 .note{color:#aaa;font-size:13px;line-height:1.5}
 .row{display:flex;gap:10px}
@@ -52,16 +63,16 @@ button:disabled{opacity:.55}
 </section>
 
 <main id="game" class="hidden">
- <div class="row">
+ <div class="row page-section page-active" data-page="home">
   <p class="small" id="playerLabel">Player</p>
   <button class="secondary" style="max-width:130px;margin-top:0" onclick="signOut()">SIGN OUT</button>
  </div>
- <div class="card">
+ <div class="card page-section page-active" data-page="home">
   <div class="small">YOUR VIRTUAL BALANCE</div>
   <div class="balance" id="balance">Loading…</div>
   <div class="small">Fictional game currency only</div>
  </div>
- <div class="section">
+ <div class="section page-section" data-page="bank">
   <h3>Dynasty Bank — Loans</h3>
   <p class="note">Borrow fictional game currency. Interest is 5%, with repayment due in five days. Maximum loan: R5,000,000.</p>
   <input id="loanAmount" type="number" min="10000" max="5000000" step="1000" placeholder="Loan amount (R10,000–R5,000,000)">
@@ -70,27 +81,27 @@ button:disabled{opacity:.55}
   <h4>Your loans</h4>
   <div id="loanList"><p class="small">Loading loans…</p></div>
  </div>
- <div class="section">
+ <div class="section page-section" data-page="market">
   <h3>Car marketplace</h3>
   <p class="note">Browse cars and buy them with fictional game currency. Purchases are recorded in your player garage.</p>
   <p id="marketMessage" class="message" aria-live="polite"></p>
   <div id="carList" class="car-grid"><p class="small">Loading cars…</p></div>
  </div>
- <div class="section">
+ <div class="section page-section" data-page="portfolio">
   <h3>My garage</h3>
   <div id="garage"><p class="small">Loading your cars…</p></div>
  </div>
- <div class="section">
+ <div class="section page-section" data-page="market">
   <h3>Business Empire — Marketplace</h3>
   <p class="note">Buy businesses to build your empire. Owned businesses earn fictional income for every completed hour, including while you are offline.</p>
   <p id="businessMessage" class="message" aria-live="polite"></p>
   <div id="businessList" class="business-grid"><p class="small">Loading businesses…</p></div>
  </div>
- <div class="section">
+ <div class="section page-section" data-page="portfolio">
   <h3>My Businesses — Income Portfolio</h3>
   <div id="myBusinesses"><p class="small">Loading your businesses…</p></div>
  </div>
- <div class="section">
+ <div class="section page-section" data-page="empire">
   <h3>Company Empire — Shareholder Marketplace</h3>
   <p class="note">Create a company and receive 100% ownership. Browse companies created by other players.</p>
   <input id="companyName" maxlength="40" placeholder="Company name (3–40 characters)">
@@ -101,30 +112,51 @@ button:disabled{opacity:.55}
   <h4>Shares available to buy</h4>
   <div id="shareListingList" class="business-grid"><p class="small">Loading share listings…</p></div>
  </div>
- <div class="section">
+ <div class="section page-section" data-page="market">
   <h3>Dynasty Estates — Property Marketplace</h3>
   <p class="note">Explore apartments, homes, villas and estates. Buy with fictional game currency and build your empire.</p>
   <p id="propertyMessage" class="message" aria-live="polite"></p>
   <div id="propertyList" class="property-grid"><p class="small">Loading properties…</p></div>
  </div>
- <div class="section">
+ <div class="section page-section" data-page="portfolio">
   <h3>My Properties</h3>
   <div id="myProperties"><p class="small">Loading your properties…</p></div>
  </div>
- <div class="section">
+ <div class="section page-section" data-page="bank">
   <h3>Transfer virtual money</h3>
   <input id="username" autocomplete="off" placeholder="Recipient's player username">
   <input id="amount" type="number" min="1" step="1" placeholder="Amount">
   <button id="sendBtn" onclick="sendMoney()">SEND MONEY</button>
   <p id="transferMessage" class="message" aria-live="polite"></p>
  </div>
- <div class="section">
+ <div class="section page-section" data-page="bank">
   <h3>Transaction history</h3>
   <div id="transactions"><p class="small">Your recent transfers will appear here.</p></div>
  </div>
+ <nav class="bottom-nav" aria-label="Main navigation">
+  <button type="button" class="nav-button active" data-nav="home" onclick="showPage('home')"><span class="nav-icon">⌂</span><span>Home</span></button>
+  <button type="button" class="nav-button" data-nav="bank" onclick="showPage('bank')"><span class="nav-icon">▣</span><span>Bank</span></button>
+  <button type="button" class="nav-button" data-nav="market" onclick="showPage('market')"><span class="nav-icon">⌕</span><span>Market</span></button>
+  <button type="button" class="nav-button" data-nav="portfolio" onclick="showPage('portfolio')"><span class="nav-icon">▤</span><span>Portfolio</span></button>
+  <button type="button" class="nav-button" data-nav="empire" onclick="showPage('empire')"><span class="nav-icon">♛</span><span>Empire</span></button>
+ </nav>
 </main>
 
 <script>
+
+function showPage(page){
+ document.querySelectorAll("#game [data-page]").forEach(section=>{
+  section.classList.toggle("page-active",section.dataset.page===page);
+ });
+ document.querySelectorAll(".bottom-nav [data-nav]").forEach(button=>{
+  const active=button.dataset.nav===page;
+  button.classList.toggle("active",active);
+  if(active) button.setAttribute("aria-current","page");
+  else button.removeAttribute("aria-current");
+ });
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
 const SUPABASE_URL = "https://paxupgituolmfxsqudqc.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_WgbVYvbfBdYa--Wd3kWFiQ_5r1lkyYm";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
