@@ -62,6 +62,15 @@ button:disabled{opacity:.55}
   <div class="small">Fictional game currency only</div>
  </div>
  <div class="section">
+  <h3>Dynasty Bank — Loans</h3>
+  <p class="note">Borrow fictional game currency. Interest is 5%, with repayment due in five days. Maximum loan: R5,000,000.</p>
+  <input id="loanAmount" type="number" min="10000" max="5000000" step="1000" placeholder="Loan amount (R10,000–R5,000,000)">
+  <button id="loanApplyBtn" onclick="requestLoan()">APPLY FOR LOAN</button>
+  <p id="loanMessage" class="message" aria-live="polite"></p>
+  <h4>Your loans</h4>
+  <div id="loanList"><p class="small">Loading loans…</p></div>
+ </div>
+ <div class="section">
   <h3>Car marketplace</h3>
   <p class="note">Browse cars and buy them with fictional game currency. Purchases are recorded in your player garage.</p>
   <p id="marketMessage" class="message" aria-live="polite"></p>
@@ -134,7 +143,47 @@ async function loadPlayer(){
  if(walletResult.error) document.getElementById("balance").textContent="Unavailable";
  else if(walletResult.data) document.getElementById("balance").textContent=money(walletResult.data.balance);
  else document.getElementById("balance").textContent="R0.00";
- await Promise.all([loadCars(),loadGarage(),loadBusinessMarketplace(),loadMyBusinesses(),loadProperties(),loadMyProperties()]);
+ await Promise.all([loadLoans(),loadCars(),loadGarage(),loadBusinessMarketplace(),loadMyBusinesses(),loadProperties(),loadMyProperties()]);
+}
+async function loadLoans(){
+ const area=document.getElementById("loanList");
+ const {data,error}=await supabaseClient.from("player_loans").select("id,original_amount,remaining_amount,interest_rate,repayment_due_at,status,created_at").order("created_at",{ascending:false});
+ if(error){area.textContent="Could not load loans: "+error.message;return;}
+ if(!data?.length){area.innerHTML='<p class="small">You have no loans.</p>';return;}
+ area.innerHTML="";
+ data.forEach(loan=>{
+  const row=document.createElement("div");row.className="transaction";
+  const details=document.createElement("div");
+  const title=document.createElement("strong");title.textContent="Loan "+money(loan.original_amount);
+  const info=document.createElement("div");info.className="small";
+  info.textContent="Outstanding: "+money(loan.remaining_amount)+" • "+loan.interest_rate+"% interest • Due: "+new Date(loan.repayment_due_at).toLocaleString();
+  const status=document.createElement("div");status.className="small";status.textContent="Status: "+loan.status;
+  details.append(title,info,status);row.appendChild(details);
+  if(loan.status==="active"){
+   const btn=document.createElement("button");btn.type="button";btn.textContent="REPAY FULL BALANCE";btn.style.maxWidth="190px";btn.addEventListener("click",()=>repayLoan(loan.id,loan.remaining_amount,btn));row.appendChild(btn);
+  }
+  area.appendChild(row);
+ });
+}
+async function requestLoan(){
+ const input=document.getElementById("loanAmount");
+ const amount=Number(input.value);
+ const btn=document.getElementById("loanApplyBtn");
+ if(!Number.isSafeInteger(amount)||amount<10000||amount>5000000){showMessage("loanMessage","Enter an amount from R10,000 to R5,000,000.");return;}
+ btn.disabled=true;showMessage("loanMessage","Submitting loan application…");
+ const {data,error}=await supabaseClient.rpc("request_game_loan",{p_amount:amount});
+ if(error)showMessage("loanMessage",error.message);
+ else{showMessage("loanMessage",data||"Loan application completed.");input.value="";}
+ await Promise.all([refreshBalance(),loadLoans()]);
+ btn.disabled=false;
+}
+async function repayLoan(loanId,amount,button){
+ button.disabled=true;showMessage("loanMessage","Processing repayment…");
+ const {data,error}=await supabaseClient.rpc("repay_game_loan",{p_loan_id:loanId,p_amount:amount});
+ if(error)showMessage("loanMessage",error.message);
+ else showMessage("loanMessage",data||"Repayment successful.");
+ await Promise.all([refreshBalance(),loadLoans()]);
+ button.disabled=false;
 }
 async function loadCars(){
  const list=document.getElementById("carList");
