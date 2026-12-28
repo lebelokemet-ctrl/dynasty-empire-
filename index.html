@@ -348,6 +348,12 @@ async function loadCompanyMarketplace(){
   const registerArea=document.createElement("div");registerArea.className="business-meta";registerArea.textContent="Loading shareholders…";
   item.append(registerHeading,registerArea);
   loadCompanyShareholders(company.company_id,registerArea);
+
+  const reportHeading=document.createElement("strong");reportHeading.textContent="Company financial report";
+  const reportArea=document.createElement("div");reportArea.className="business-meta";reportArea.textContent="Loading financial report…";
+  item.append(reportHeading,reportArea);
+  loadCompanyFinancialReport(company.company_id,reportArea);
+
   if(user && company.founder_id===user.id){
    const treasury=ownedMap.get(String(company.company_id));
    const treasuryLine=document.createElement("div");treasuryLine.className="business-price";treasuryLine.textContent="Company treasury: "+money(treasury?.treasury_balance||0);
@@ -389,6 +395,24 @@ async function loadCompanyShareholders(companyId,area){
   const line=document.createElement("div");line.className="business-meta";
   const percent=Number(holder.ownership_percent).toFixed(2);
   line.textContent=(holder.username||"Player")+" — "+percent+"% ("+Number(holder.shares).toLocaleString()+" shares)";
+  area.appendChild(line);
+ });
+}
+async function loadCompanyFinancialReport(companyId,area){
+ const {data,error}=await supabaseClient.rpc("get_company_financial_report",{p_company_id:companyId});
+ if(error){area.textContent="Could not load financial report: "+error.message;return;}
+ const report=data?.[0];
+ if(!report){area.textContent="No financial report available.";return;}
+ area.innerHTML="";
+ const rows=[
+  ["Total recorded revenue",money(report.total_revenue)],
+  ["Total dividends paid",money(report.total_dividends)],
+  ["Current treasury",money(report.treasury_balance)],
+  ["Connected businesses",Number(report.connected_businesses).toLocaleString()]
+ ];
+ rows.forEach(([label,value])=>{
+  const line=document.createElement("div");line.className="business-meta";
+  line.textContent=label+": "+value;
   area.appendChild(line);
  });
 }
