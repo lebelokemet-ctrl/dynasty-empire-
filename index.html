@@ -25,6 +25,11 @@ button:disabled{opacity:.55}
 .note{color:#aaa;font-size:13px;line-height:1.5}
 .row{display:flex;gap:10px}
 .row button{flex:1}
+.car-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:14px}
+.car{background:#171a21;border:1px solid #45403a;border-radius:14px;padding:16px}
+.car h4{margin:0 0 7px;color:#f0d18b;font-size:17px}
+.car .price{font-size:20px;font-weight:bold;margin:12px 0}
+.car button{margin-top:4px}
 </style>
 </head>
 <body>
@@ -54,6 +59,16 @@ button:disabled{opacity:.55}
   <div class="small">YOUR VIRTUAL BALANCE</div>
   <div class="balance" id="balance">Loading…</div>
   <div class="small">Fictional game currency only</div>
+ </div>
+ <div class="section">
+  <h3>Car marketplace</h3>
+  <p class="note">Browse cars and buy them with fictional game currency. Purchases are recorded in your player garage.</p>
+  <p id="marketMessage" class="message" aria-live="polite"></p>
+  <div id="carList" class="car-grid"><p class="small">Loading cars…</p></div>
+ </div>
+ <div class="section">
+  <h3>My garage</h3>
+  <div id="garage"><p class="small">Loading your cars…</p></div>
  </div>
  <div class="section">
   <h3>Transfer virtual money</h3>
@@ -86,9 +101,6 @@ async function loadPlayer(){
  document.getElementById("auth").classList.add("hidden");
  document.getElementById("game").classList.remove("hidden");
  showMessage("transferMessage","");
- 
- 
-  
  const [profileResult,walletResult]=await Promise.all([
   supabaseClient.from("profiles").select("username").eq("id",user.id).maybeSingle(),
   supabaseClient.from("wallets").select("balance").eq("user_id",user.id).maybeSingle()
@@ -99,6 +111,49 @@ async function loadPlayer(){
  if(walletResult.error) document.getElementById("balance").textContent="Unavailable";
  else if(walletResult.data) document.getElementById("balance").textContent=money(walletResult.data.balance);
  else document.getElementById("balance").textContent="R0.00";
+ await Promise.all([loadCars(),loadGarage()]);
+}
+async function loadCars(){
+ const list=document.getElementById("carList");
+ const {data,error}=await supabaseClient.from("car_inventory").select("id,make,model,year,price").order("price",{ascending:true});
+ if(error){list.textContent="Could not load cars: "+error.message;return;}
+ if(!data?.length){list.textContent="No cars are available yet.";return;}
+ list.innerHTML="";
+ data.forEach(car=>{
+  const item=document.createElement("article");item.className="car";
+  const name=document.createElement("h4");name.textContent=car.year+" "+car.make+" "+car.model;
+  const price=document.createElement("div");price.className="price";price.textContent=money(car.price);
+  const btn=document.createElement("button");btn.textContent="BUY CAR";btn.addEventListener("click",()=>purchaseCar(car.id,btn));
+  item.append(name,price,btn);list.appendChild(item);
+ });
+}
+async function loadGarage(){
+ const garage=document.getElementById("garage");
+ const {data,error}=await supabaseClient.from("player_cars").select("id,purchased_at,car_inventory(make,model,year,price)").order("purchased_at",{ascending:false});
+ if(error){garage.textContent="Could not load garage: "+error.message;return;}
+ if(!data?.length){garage.innerHTML='<p class="small">Your garage is empty. Buy your first car above.</p>';return;}
+ garage.innerHTML="";
+ data.forEach(entry=>{
+  const car=entry.car_inventory;
+  const line=document.createElement("div");line.className="transaction";
+  const name=document.createElement("span");name.textContent=car?car.year+" "+car.make+" "+car.model:"Car";
+  const price=document.createElement("span");price.textContent=car?money(car.price):"Owned";
+  line.append(name,price);garage.appendChild(line);
+ });
+}
+async function purchaseCar(carId,button){
+ button.disabled=true;showMessage("marketMessage","Processing purchase…");
+ const {data,error}=await supabaseClient.rpc("purchase_car",{p_car_id:carId});
+ if(error) showMessage("marketMessage",error.message);
+ else showMessage("marketMessage",data||"Purchase successful!");
+ await Promise.all([refreshBalance(),loadGarage()]);
+ button.disabled=false;
+}
+async function refreshBalance(){
+ const {data:{user}}=await supabaseClient.auth.getUser();
+ if(!user)return;
+ const {data,error}=await supabaseClient.from("wallets").select("balance").eq("user_id",user.id).maybeSingle();
+ document.getElementById("balance").textContent=error?"Unavailable":money(data?.balance);
 }
 async function signIn(){
  setBusy(true);showMessage("authMessage","Signing in…");
@@ -134,9 +189,7 @@ async function sendMoney(){
  }
  setBusy(false);
 }
-supabaseClient.auth.onAuthStateChange((_event,session)=>{
- if(session) setTimeout(loadPlayer,0);
-});
+supabaseClient.auth.onAuthStateChange((_event,session)=>{if(session) setTimeout(loadPlayer,0);});
 loadPlayer();
 </script>
 </body>
