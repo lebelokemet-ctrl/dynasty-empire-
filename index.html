@@ -63,7 +63,7 @@ button:disabled{opacity:.55}
 </section>
 
 <main id="game" class="hidden">
- <div class="row page-section page-active" data-page="home">
+ <div class="row">
   <p class="small" id="playerLabel">Player</p>
   <button class="secondary" style="max-width:130px;margin-top:0" onclick="signOut()">SIGN OUT</button>
  </div>
@@ -71,6 +71,12 @@ button:disabled{opacity:.55}
   <div class="small">YOUR VIRTUAL BALANCE</div>
   <div class="balance" id="balance">Loading…</div>
   <div class="small">Fictional game currency only</div>
+  <div class="home-actions">
+   <button type="button" onclick="showPage('bank')">BANK & TRANSFERS</button>
+   <button type="button" onclick="showPage('market')">EXPLORE MARKET</button>
+   <button type="button" onclick="showPage('portfolio')">MY PORTFOLIO</button>
+   <button type="button" onclick="showPage('empire')">MY EMPIRE</button>
+  </div>
  </div>
  <div class="section page-section" data-page="bank">
   <h3>Dynasty Bank — Loans</h3>
