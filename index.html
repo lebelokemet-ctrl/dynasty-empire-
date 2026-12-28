@@ -30,7 +30,7 @@ button:disabled{opacity:.55}
 .car h4{margin:0 0 7px;color:#f0d18b;font-size:17px}
 .car .price{font-size:20px;font-weight:bold;margin:12px 0}
 .car button{margin-top:4px}
-.property-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:14px}.property-card{background:#171a21;border:1px solid #665638;border-radius:14px;padding:16px;overflow:hidden}.property-photo{display:block;width:calc(100% + 32px);height:170px;object-fit:cover;margin:-16px -16px 16px;background:#242832}.property-card h4{margin:0 0 7px;color:#f0d18b;font-size:17px}.property-price{font-size:20px;font-weight:bold;margin:12px 0}.property-meta{color:#aaa;font-size:13px}.business-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:14px}.business-card{background:#171a21;border:1px solid #665638;border-radius:14px;padding:16px;overflow:hidden}.business-photo{display:block;width:calc(100% + 32px);height:160px;object-fit:cover;margin:-16px -16px 16px;background:#242832}.business-card h4{margin:0 0 7px;color:#f0d18b;font-size:17px}.business-price{font-size:20px;font-weight:bold;margin:10px 0}.business-meta{color:#aaa;font-size:13px;line-height:1.5}
+.property-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:14px}.property-card{background:#171a21;border:1px solid #665638;border-radius:14px;padding:16px;overflow:hidden}.property-photo{display:block;width:calc(100% + 32px);height:170px;object-fit:cover;margin:-16px -16px 16px;background:#242832}.property-card h4{margin:0 0 7px;color:#f0d18b;font-size:17px}.property-price{font-size:20px;font-weight:bold;margin:12px 0}.property-meta{color:#aaa;font-size:13px}.business-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:14px}.business-card{background:#171a21;border:1px solid #665638;border-radius:14px;padding:16px;overflow:hidden}.business-photo{display:block;width:calc(100% + 32px);height:160px;object-fit:cover;margin:-16px -16px 16px;background:#242832}.business-card h4{margin:0 0 7px;color:#f0d18b;font-size:17px}.business-price{font-size:20px;font-weight:bold;margin:10px 0}.business-meta{color:#aaa;font-size:13px;line-height:1.5}.business-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.business-actions button{font-size:12px;padding:8px 10px}
 </style>
 </head>
 <body>
@@ -231,9 +231,23 @@ async function loadMyBusinesses(){
   const info=document.createElement("div");info.className="small";info.textContent=business?business.location+" • Performance "+entry.performance+"%":"Owned";
   details.append(name,info);
   const earnings=document.createElement("strong");earnings.textContent=business?money(Math.floor(business.income_per_hour*entry.performance/100))+"/hr":"";
-  row.append(details,earnings);area.appendChild(row);
+  row.append(details,earnings);
+  const controls=document.createElement("div");controls.className="business-actions";
+  [["maintenance","Maintenance (R25,000)"],["marketing","Marketing (R50,000)"],["cut_costs","Cut costs"]].forEach(([action,label])=>{
+   const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.addEventListener("click",()=>manageBusiness(entry.id,action,btn));controls.appendChild(btn);
+  });
+  row.appendChild(controls);area.appendChild(row);
  });
  const note=document.createElement("p");note.className="note";note.textContent="Income is credited in completed hourly periods when you sign in. Your next collection keeps any unfinished hour.";area.appendChild(note);
+}
+async function manageBusiness(playerBusinessId,action,button){
+ button.disabled=true;
+ showMessage("businessMessage","Applying management decision…");
+ const {data,error}=await supabaseClient.rpc("manage_business",{p_player_business_id:playerBusinessId,p_action:action});
+ if(error)showMessage("businessMessage",error.message);
+ else showMessage("businessMessage",data||"Management decision completed.");
+ await Promise.all([refreshBalance(),loadMyBusinesses()]);
+ button.disabled=false;
 }
 async function purchaseBusiness(businessId,button){
  button.disabled=true;showMessage("businessMessage","Processing business purchase…");
