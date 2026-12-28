@@ -23,7 +23,7 @@ button:disabled{opacity:.55}
 .hidden{display:none}
 .page-section{display:none}
 .page-section.page-active{display:block}
-.bottom-nav{position:fixed;z-index:1000;left:50%;bottom:12px;transform:translateX(-50%);width:min(720px,calc(100% - 28px));display:grid;grid-template-columns:repeat(7,1fr);gap:5px;padding:7px;background:rgba(35,37,43,.96);border:1px solid #41434a;border-radius:28px;box-shadow:0 8px 30px #0009;backdrop-filter:blur(18px)}
+.bottom-nav{position:fixed;z-index:1000;left:50%;bottom:12px;transform:translateX(-50%);width:min(720px,calc(100% - 28px));display:grid;grid-template-columns:repeat(8,1fr);gap:5px;padding:7px;background:rgba(35,37,43,.96);border:1px solid #41434a;border-radius:28px;box-shadow:0 8px 30px #0009;backdrop-filter:blur(18px)}
 .nav-button{margin:0;min-width:0;padding:10px 3px;background:transparent;color:#92959d;border:0;border-radius:22px;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
 .nav-button .nav-icon{font-size:20px;line-height:1}
 .nav-button.active{background:#45474e;color:#fff}
@@ -160,7 +160,17 @@ button:disabled{opacity:.55}
   <p class="small">Money other players have sent to you.</p>
   <div id="incomeHistory"><p class="small">Loading income history…</p></div>
  </div>
- <nav class="bottom-nav" aria-label="Main navigation">
+  <div class="section page-section" data-page="settings">
+  <h3>Settings</h3>
+  <div class="business-card">
+   <h4>Personal Reset</h4>
+   <p class="business-meta">Reset your personal Dynasty Empire progress. This removes your wallet balance, businesses, cars, properties, loans, transactions, shareholdings, payouts and companies, and cancels your share-sale listings.</p>
+   <p class="business-meta"><strong>Important:</strong> If you own a company, every other player's shares in that company will also be deleted. They will not receive compensation. Your account and other players' unrelated progress will remain.</p>
+   <button id="personalResetBtn" type="button" class="secondary" onclick="resetPersonalProgress()">RESET MY PERSONAL PROGRESS</button>
+   <p id="personalResetMessage" class="message" aria-live="polite"></p>
+  </div>
+ </div>
+<nav class="bottom-nav" aria-label="Main navigation">
   <button type="button" class="nav-button active" data-nav="home" onclick="showPage('home')"><span class="nav-icon">⌂</span><span>Home</span></button>
   <button type="button" class="nav-button" data-nav="bank" onclick="showPage('bank')"><span class="nav-icon">▣</span><span>Bank</span></button>
   <button type="button" class="nav-button" data-nav="market" onclick="showPage('market')"><span class="nav-icon">⌕</span><span>Market</span></button>
@@ -168,6 +178,7 @@ button:disabled{opacity:.55}
   <button type="button" class="nav-button" data-nav="businesses" onclick="showPage('businesses')"><span class="nav-icon">▰</span><span>Businesses</span></button>
   <button type="button" class="nav-button" data-nav="empire" onclick="showPage('empire')"><span class="nav-icon">♛</span><span>Empire</span></button>
   <button type="button" class="nav-button" data-nav="players" onclick="showPage('players')"><span class="nav-icon">♙</span><span>Players</span></button>
+  <button type="button" class="nav-button" data-nav="settings" onclick="showPage('settings')"><span class="nav-icon">⚙</span><span>Settings</span></button>
  </nav>
 </main>
 
@@ -765,6 +776,35 @@ async function signUp(){
   setBusy(false);
  }
 }
+
+async function resetPersonalProgress(){
+ const button=document.getElementById("personalResetBtn");
+ const message=document.getElementById("personalResetMessage");
+ const confirmation="FINAL WARNING: This permanently deletes your personal game progress, including your wallet balance, assets, loans, transactions, shares and companies. Other players' shares in companies you own will also be deleted without compensation. Your own share listings will be cancelled. Your account will remain.\n\nDo you want to continue?";
+ if(!window.confirm(confirmation)) return;
+ const secondConfirmation=window.prompt("To confirm, type RESET");
+ if(secondConfirmation!=="RESET"){
+  message.textContent="Reset cancelled. Nothing was deleted.";
+  return;
+ }
+ button.disabled=true;
+ message.textContent="Resetting your personal progress…";
+ try{
+  const {data:{user},error:userError}=await supabaseClient.auth.getUser();
+  if(userError || !user) throw new Error("Please sign in again before resetting.");
+  const {data,error}=await supabaseClient.rpc("reset_my_personal_progress");
+  if(error) throw error;
+  if(!data || data.success!==true) throw new Error(data?.message||"The reset did not confirm success.");
+  message.textContent="Your personal progress has been reset. Refreshing your game…";
+  await loadPlayer();
+  showPage("home");
+ }catch(error){
+  message.textContent="Reset failed: "+(error?.message||String(error));
+ }finally{
+  button.disabled=false;
+ }
+}
+
 async function signOut(){
  await supabaseClient.auth.signOut();
  document.getElementById("auth").classList.remove("hidden");
