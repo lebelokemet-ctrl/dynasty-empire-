@@ -86,7 +86,7 @@ async function loadPlayer(){
  document.getElementById("auth").classList.add("hidden");
  document.getElementById("game").classList.remove("hidden");
  showMessage("transferMessage","");
- const setup=await supabaseClient.rpc("create_player_account");
+ const setup=
  if(setup.error && !/already|exists/i.test(setup.error.message)){
   showMessage("transferMessage","Account setup: "+setup.error.message);
  }
