@@ -587,10 +587,25 @@ async function loadShareListings(){
    item.append(amount,btn);
   }else{
    const own=document.createElement("div");own.className="small";own.textContent="Your listing";item.append(own);
+   if(user && listing.seller_user_id===user.id){
+    const cancel=document.createElement("button");cancel.textContent="CANCEL LISTING";cancel.className="secondary";
+    cancel.addEventListener("click",()=>cancelCompanyShareListing(listing.id,cancel));
+    item.append(cancel);
+   }
   }
   area.appendChild(item);
  });
 }
+async function cancelCompanyShareListing(listingId,button){
+ if(!confirm("Cancel this share listing? Any shares not yet purchased will no longer be available to buyers."))return;
+ button.disabled=true;showMessage("companyMessage","Cancelling share listing…");
+ const {data,error}=await supabaseClient.rpc("cancel_company_share_listing",{p_listing_id:listingId});
+ if(error)showMessage("companyMessage",error.message);
+ else showMessage("companyMessage",data||"Share listing cancelled.");
+ await Promise.all([loadShareListings(),loadCompanyMarketplace()]);
+ button.disabled=false;
+}
+
 async function buyCompanyShares(listingId,percentInput,button){
  const percent=Number(percentInput.value);
  if(!Number.isSafeInteger(percent)||percent<1){showMessage("companyMessage","Enter a whole percentage to buy.");return;}
