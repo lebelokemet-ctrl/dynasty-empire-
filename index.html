@@ -192,6 +192,12 @@ button:disabled{opacity:.55}
   <button id="signInBtn" onclick="signIn()">SIGN IN</button>
   <button id="signUpBtn" class="secondary" onclick="signUp()">CREATE ACCOUNT</button>
  </div>
+ <button id="forgotPasswordBtn" type="button" class="secondary" onclick="sendPasswordReset()">FORGOT PASSWORD?</button>
+ <div id="passwordRecoveryPanel" class="hidden">
+  <label for="newPassword" class="small">Choose a new password</label>
+  <input id="newPassword" type="password" autocomplete="new-password" placeholder="New password (at least 8 characters)">
+  <button id="saveNewPasswordBtn" type="button" onclick="saveNewPassword()">SAVE NEW PASSWORD</button>
+ </div>
  <p id="authMessage" class="message" aria-live="polite"></p>
 </section>
 
@@ -494,7 +500,7 @@ function askHelp(question){const input=document.getElementById("helpSearchInput"
 async function loadHelpPersonalSnapshot(){const area=document.getElementById("helpPersonalSnapshot");if(!area)return;area.textContent="Loading your shareholdings and payment history…";try{const auth=await supabaseClient.auth.getUser();const user=auth.data?.user;if(auth.error||!user)throw new Error("Please sign in to view your personal payment summary.");const results=await Promise.all([supabaseClient.from("company_shareholders").select("company_id,shares").eq("user_id",user.id).gt("shares",0),supabaseClient.rpc("get_my_money_history")]);if(results[0].error)throw results[0].error;if(results[1].error)throw results[1].error;const holdings=results[0].data||[],payouts=(results[1].data||[]).filter(row=>row.direction==="dividend");area.innerHTML="";if(!holdings.length){const p=document.createElement("p");p.textContent="You do not currently hold shares in any company.";area.appendChild(p);}else{const ids=holdings.map(row=>row.company_id);const companies=await supabaseClient.from("player_companies").select("id,company_name,dividend_rate").in("id",ids);if(companies.error)throw companies.error;const map=new Map((companies.data||[]).map(row=>[String(row.id),row]));holdings.forEach(row=>{const company=map.get(String(row.company_id));const card=document.createElement("div");card.className="help-answer";const h=document.createElement("h4");h.textContent=company?.company_name||("Company #"+row.company_id);const p=document.createElement("p");p.textContent="Your current ownership: "+(Number(row.shares)/100).toFixed(2)+"%.";const rate=document.createElement("p");rate.textContent="Automatic dividend rate: "+(company?Number(company.dividend_rate??100).toFixed(2)+"% of recorded revenue":"Not available.");card.append(h,p,rate);area.appendChild(card);});}const total=payouts.reduce((n,row)=>n+Number(row.amount||0),0);const card=document.createElement("div");card.className="help-answer";const h=document.createElement("h4");h.textContent="Shareholder payments already received";const p=document.createElement("p");p.textContent="Total recorded shareholder dividends in your money history: "+money(total)+".";const latest=document.createElement("p");latest.textContent=payouts.length?"Most recent shareholder payment: "+new Date(payouts[0].created_at).toLocaleString()+", "+money(payouts[0].amount)+".":"No shareholder dividend payments are recorded in your money history yet.";const timing=document.createElement("p");timing.textContent="Next payment: no countdown is available because automatic payments depend on when company revenue is recorded, not a fixed timer.";card.append(h,p,latest,timing);area.appendChild(card);}catch(error){area.textContent="Could not load your payment summary: "+(error?.message||String(error));}}
 
 function setBusy(busy){
- ["signInBtn","signUpBtn","sendBtn"].forEach(id=>{
+ ["signInBtn","signUpBtn","sendBtn","forgotPasswordBtn","saveNewPasswordBtn"].forEach(id=>{
   const button=document.getElementById(id);
   if(button) button.disabled=busy;
  });
@@ -1561,6 +1567,44 @@ async function signIn(){
   setBusy(false);
  }
 }
+async function sendPasswordReset(){
+ const email=document.getElementById("email").value.trim();
+ if(!email){showMessage("authMessage","Enter the email address linked to your Dynasty Empire account first.");document.getElementById("email").focus();return;}
+ setBusy(true);showMessage("authMessage","Sending password reset email…");
+ try{
+  const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:"https://lebelokemet-ctrl.github.io/dynasty-empire-/"});
+  if(error)throw error;
+  showMessage("authMessage","If an account exists for that email, a password reset link has been sent. Check your inbox and spam folder.");
+ }catch(error){showMessage("authMessage","Could not send reset email: "+(error?.message||String(error)));}
+ finally{setBusy(false);}
+}
+function showPasswordRecovery(){
+ document.getElementById("passwordRecoveryPanel").classList.remove("hidden");
+ document.getElementById("password").classList.add("hidden");
+ document.getElementById("signInBtn").classList.add("hidden");
+ document.getElementById("signUpBtn").classList.add("hidden");
+ document.getElementById("forgotPasswordBtn").classList.add("hidden");
+ showMessage("authMessage","Your reset link is verified. Enter a new password below.");
+}
+async function saveNewPassword(){
+ const password=document.getElementById("newPassword").value;
+ if(password.length<8){showMessage("authMessage","Choose a password with at least 8 characters.");return;}
+ setBusy(true);showMessage("authMessage","Updating your password…");
+ try{
+  const {error}=await supabaseClient.auth.updateUser({password});
+  if(error)throw error;
+  document.getElementById("passwordRecoveryPanel").classList.add("hidden");
+  document.getElementById("password").classList.remove("hidden");
+  document.getElementById("signInBtn").classList.remove("hidden");
+  document.getElementById("signUpBtn").classList.remove("hidden");
+  document.getElementById("forgotPasswordBtn").classList.remove("hidden");
+  document.getElementById("newPassword").value="";
+  showMessage("authMessage","Password updated successfully. You can now sign in with your new password.");
+  await supabaseClient.auth.signOut();
+ }catch(error){showMessage("authMessage","Could not update password: "+(error?.message||String(error)));}
+ finally{setBusy(false);}
+}
+
 async function signUp(){
  const email=document.getElementById("email").value.trim();
  const password=document.getElementById("password").value;
@@ -1629,7 +1673,10 @@ async function sendMoney(){
  }
  setBusy(false);
 }
-supabaseClient.auth.onAuthStateChange((_event,session)=>{if(session) setTimeout(loadPlayer,0);});
+supabaseClient.auth.onAuthStateChange((event,session)=>{
+ if(event==="PASSWORD_RECOVERY"){showPasswordRecovery();return;}
+ if(session) setTimeout(loadPlayer,0);
+});
 loadPlayer();
 </script>
 </body>
