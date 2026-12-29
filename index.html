@@ -561,6 +561,24 @@ async function checkNewShareholderPayouts(){
  if(fresh.length){lastSharePayoutId=Math.max(lastSharePayoutId,...fresh.map(x=>Number(x.id)));if(fresh.some(x=>Number(x.amount)>0))notifyPaymentReceived();}
 }
 let incomeCollectionTimer = null;
+let liveBalanceTicker = null;
+let livePersonalHourlyIncome = 0;
+let liveBalanceBase = 0;
+let liveBalanceBaseAt = Date.now();
+
+function renderLiveBalance(){
+ const balanceEl=document.getElementById("balance");
+ if(!balanceEl)return;
+ const elapsedMs=Math.max(0,Date.now()-liveBalanceBaseAt);
+ const projected=liveBalanceBase+(elapsedMs*livePersonalHourlyIncome/3600000);
+ balanceEl.textContent=money(projected);
+}
+
+function startLiveBalanceTicker(){
+ if(liveBalanceTicker!==null)return;
+ renderLiveBalance();
+ liveBalanceTicker=setInterval(renderLiveBalance,1000);
+}
 
 function startAutomaticIncomeCollection(){
  if(incomeCollectionTimer !== null) return;
@@ -577,10 +595,9 @@ function startAutomaticIncomeCollection(){
   await Promise.all([
    refreshBalance(),
    loadMyBusinesses(),
-   loadCompanyMarketplace(),
    loadMoneyHistory()
   ]);
- },60000);
+ },30000);
 }
 
 async function loadMoneyHistory(){
@@ -691,6 +708,7 @@ async function loadPlayer(){
  else if(walletResult.data) document.getElementById("balance").textContent=money(walletResult.data.balance);
  else document.getElementById("balance").textContent="R0.00";
  await Promise.all([loadSavings(),loadLoans(),loadCars(),loadGarage(),loadBusinessMarketplace(),loadMyBusinesses(),loadCompanyMarketplace(),loadShareListings(),loadProperties(),loadMyProperties(),loadMoneyHistory(),loadPlayerRankings()]);
+ startLiveBalanceTicker();
  await initPlayerMessenger(user.id);
 }
 async function loadLoans(){
@@ -845,8 +863,19 @@ async function loadBusinessMarketplace(){
 }
 async function loadMyBusinesses(){
  const area=document.getElementById("myBusinesses");
- const {data,error}=await supabaseClient.from("player_businesses").select("id,purchased_at,last_collected_at,performance,custom_name,business_inventory(name,business_type,location,purchase_price,income_per_hour)").order("purchased_at",{ascending:false});
+ const [businessResult,companyLinksResult]=await Promise.all([
+  supabaseClient.from("player_businesses").select("id,purchased_at,last_collected_at,performance,custom_name,business_inventory(name,business_type,location,purchase_price,income_per_hour)").order("purchased_at",{ascending:false}),
+  supabaseClient.from("company_businesses").select("player_business_id")
+ ]);
+ const {data,error}=businessResult;
  if(error){area.textContent="Could not load your businesses: "+error.message;return;}
+ if(companyLinksResult.error){area.textContent="Could not load business ownership details: "+companyLinksResult.error.message;return;}
+ const companyLinkedIds=new Set((companyLinksResult.data||[]).map(x=>String(x.player_business_id)));
+ livePersonalHourlyIncome=(data||[]).reduce((sum,entry)=>{
+  if(companyLinkedIds.has(String(entry.id)))return sum;
+  return sum+Number(entry.business_inventory?.income_per_hour||0)*Number(entry.performance||100)/100;
+ },0);
+ renderLiveBalance();
  if(!data?.length){area.innerHTML='<p class="small">You do not own any businesses yet. Buy your first business above.</p>';return;}
  area.innerHTML="";
 
@@ -878,7 +907,7 @@ async function loadMyBusinesses(){
   });
   row.append(photo,heading,renameWrap,controls);area.appendChild(row);
  });
- const note=document.createElement("p");note.className="note";note.textContent="Advertised income is the starting minimum. Maintenance +15%, marketing +10%, and cost cutting −10%. Performance can reach 160%, which is 60% above advertised hourly income. Income is credited in completed hourly periods when you sign in.";area.appendChild(note);
+ const note=document.createElement("p");note.className="note";note.textContent="Advertised income is the starting minimum. Maintenance +15%, marketing +10%, and cost cutting −10%. Performance can reach 160%, which is 60% above advertised hourly income. Income now accumulates continuously, updates your balance live, and continues accruing while you are offline.";area.appendChild(note);
 }
 function updateBusinessPaymentCountdowns(){
  const now=Date.now();
@@ -1572,7 +1601,10 @@ async function refreshBalance(){
  const {data:{user}}=await supabaseClient.auth.getUser();
  if(!user)return;
  const {data,error}=await supabaseClient.from("wallets").select("balance").eq("user_id",user.id).maybeSingle();
- document.getElementById("balance").textContent=error?"Unavailable":money(data?.balance);
+ if(error){document.getElementById("balance").textContent="Unavailable";return;}
+ liveBalanceBase=Number(data?.balance||0);
+ liveBalanceBaseAt=Date.now();
+ renderLiveBalance();
 }
 async function signIn(){
  const email=document.getElementById("email").value.trim();
