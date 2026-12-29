@@ -217,12 +217,16 @@ button:disabled{opacity:.55}
    <h4>Department management team</h4>
    <p class="note">Build your management team. Each department has candidates with different experience levels and salary expectations. You personally approve every appointment or replacement.</p>
    <label class="small" for="managerDepartmentSelect">Choose a department</label>
-   <select id="managerDepartmentSelect" style="width:100%;padding:14px;margin-top:10px;background:#171a21;border:1px solid #444;border-radius:9px;color:#fff;font-size:15px" onchange="loadDepartmentManagerCandidates()">
+   <select id="managerDepartmentSelect" style="width:100%;padding:14px;margin-top:10px;background:#171a21;border:1px solid #444;border-radius:9px;color:#fff;font-size:15px" onchange="loadDepartmentManagerCandidates();loadDepartmentManagerBriefing()">
     <option>Finance</option><option>Human Resources</option><option>Operations</option><option>Marketing</option><option>Sales</option><option>Customer Relations</option>
    </select>
    <h4>Current management team</h4>
    <div id="departmentManagerRoster"><p class="small">Loading department managers…</p></div>
-   <h4>Available candidates</h4>
+   <h4>Department manager briefing</h4>
+    <p class="note">A factual report for the selected department, based only on game records currently available.</p>
+    <div id="departmentManagerBriefing"><p class="small">Choose a company and department.</p></div>
+    <button type="button" class="secondary" onclick="loadDepartmentManagerBriefing()">REFRESH MANAGER REPORT</button>
+    <h4>Available candidates</h4>
    <div id="departmentManagerCandidates"><p class="small">Choose a company to load candidates.</p></div>
    <h4>Direct manager messages</h4>
    <p class="note">Send a private instruction or question to the manager of the selected department. Replies will become available when the manager intelligence system is connected.</p>
@@ -787,7 +791,7 @@ async function loadSelectedCeoCompany(){
  const select=document.getElementById("ceoCompanySelect");
  if(!select || !select.value)return;
  selectedCeoCompanyId=Number(select.value);
- await Promise.all([loadCeoProfile(),loadCeoManagementSnapshot(),loadCeoBriefing(),loadCeoCompanyHistory(),loadCeoChat(),loadCeoApprovals(),loadCeoCandidates(),loadDepartmentManagers(),loadDepartmentManagerCandidates(),loadDepartmentManagerChat()]);
+ await Promise.all([loadCeoProfile(),loadCeoManagementSnapshot(),loadCeoBriefing(),loadCeoCompanyHistory(),loadCeoChat(),loadCeoApprovals(),loadCeoCandidates(),loadDepartmentManagers(),loadDepartmentManagerCandidates(),loadDepartmentManagerBriefing(),loadDepartmentManagerChat()]);
 }
 
 async function loadCeoBriefing(){
@@ -989,6 +993,53 @@ async function loadDepartmentManagers(){
   card.append(title,detail);area.appendChild(card);
  });
 }
+async function loadDepartmentManagerBriefing(){
+ const area=document.getElementById("departmentManagerBriefing");
+ if(!area||!selectedCeoCompanyId)return;
+ const department=document.getElementById("managerDepartmentSelect")?.value||"Finance";
+ area.textContent="Preparing "+department+" report…";
+ const {data,error}=await supabaseClient.rpc("get_department_manager_briefing",{p_company_id:selectedCeoCompanyId,p_department:department});
+ if(error){area.textContent="Could not load department report: "+error.message;return;}
+ area.innerHTML="";
+ const manager=document.createElement("div");manager.className="business-meta";
+ manager.textContent=data.manager?"Manager: "+data.manager.name+" • "+data.manager.years_experience+" years’ experience":"Manager position: vacant";
+ area.appendChild(manager);
+ const labels={
+  treasury_balance:"Company treasury",dividend_rate:"Dividend rate",revenue_7_days:"Recorded revenue — 7 days",revenue_30_days:"Recorded revenue — 30 days",
+  pending_approvals:"Pending owner approvals",business_count:"Company businesses",average_performance:"Average business performance",
+  combined_hourly_income_potential:"Combined hourly income potential",recorded_revenue_7_days:"Recorded revenue — 7 days",
+  recorded_revenue_30_days:"Recorded revenue — 30 days",company_business_count:"Company businesses",
+  appointed_department_managers:"Appointed department managers",management_departments_filled:"Departments filled",
+  management_departments_total:"Total departments",employee_records_available:"Employee records available",
+  business_performance_average:"Average business performance",campaign_tracking_available:"Campaign tracking available",
+  customer_records_available:"Customer records available",customer_retention_metrics_available:"Customer retention metrics available"
+ };
+ const currencyKeys=new Set(["treasury_balance","revenue_7_days","revenue_30_days","combined_hourly_income_potential","recorded_revenue_7_days","recorded_revenue_30_days"]);
+ Object.entries(data.metrics||{}).forEach(([key,value])=>{
+  if(key==="businesses")return;
+  const line=document.createElement("div");line.className="business-meta";
+  const label=document.createElement("strong");label.textContent=(labels[key]||key.replaceAll("_"," "))+": ";
+  const val=document.createElement("span");
+  val.textContent=currencyKeys.has(key)?money(value):key==="dividend_rate"||key.includes("performance")?String(value)+"%":String(value);
+  line.append(label,val);area.appendChild(line);
+ });
+ if(Array.isArray(data.metrics?.businesses)&&data.metrics.businesses.length){
+  const heading=document.createElement("h5");heading.textContent="Company business operations";area.appendChild(heading);
+  data.metrics.businesses.forEach(business=>{
+   const line=document.createElement("div");line.className="business-meta";
+   line.textContent=business.business_name+" • "+business.business_type+" • "+business.location+" • "+business.performance+"% performance • "+money(business.hourly_income_potential)+"/hour potential";
+   area.appendChild(line);
+  });
+ }
+ const messages=document.createElement("p");messages.className="small";
+ messages.textContent="Messages in this department: "+Number(data.message_count||0)+(data.last_message_at?" • Latest: "+new Date(data.last_message_at).toLocaleString():"");
+ area.appendChild(messages);
+ const limitations=document.createElement("p");limitations.className="small";limitations.textContent=data.limitations||"";
+ area.appendChild(limitations);
+ const generated=document.createElement("p");generated.className="small";generated.textContent="Report generated: "+new Date(data.report_generated_at).toLocaleString();
+ area.appendChild(generated);
+}
+
 async function loadDepartmentManagerCandidates(){
  const area=document.getElementById("departmentManagerCandidates");
  if(!selectedCeoCompanyId){area.textContent="Choose a company first.";return;}
