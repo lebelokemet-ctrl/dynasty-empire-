@@ -145,15 +145,16 @@ button:disabled{opacity:.55}
   <p class="note">Your businesses and their current hourly earnings.</p>
   <div class="business-shortcut-grid">
    <button type="button" class="business-market-shortcut" onclick="document.getElementById('myBusinesses').scrollIntoView({behavior:'smooth',block:'start'})"><span class="shortcut-icon">▰</span><span><strong>My Businesses</strong><small>View and manage businesses you own</small></span><span class="shortcut-arrow">›</span></button>
-   <button type="button" class="business-market-shortcut" onclick="document.getElementById('businessMarketSection').scrollIntoView({behavior:'smooth',block:'start'})"><span class="shortcut-icon">▦</span><span><strong>Business Market</strong><small>Browse businesses available to buy</small></span><span class="shortcut-arrow">›</span></button>
+   <button type="button" class="business-market-shortcut" onclick="showPage('business-market')"><span class="shortcut-icon">▦</span><span><strong>Business Market</strong><small>Open the business marketplace</small></span><span class="shortcut-arrow">›</span></button>
   </div>
   <div id="myBusinesses"><p class="small">Loading your businesses…</p></div>
   <div id="businessMessage" class="message" aria-live="polite"></div>
-  <div id="businessMarketSection" class="business-market-section">
-   <h3>Business Market</h3>
-   <p class="note">Browse businesses available for purchase.</p>
-   <div id="businessList" class="business-grid"><p class="small">Loading businesses…</p></div>
-  </div>
+ </div>
+ <div class="section page-section" data-page="business-market">
+  <button type="button" class="secondary" onclick="showPage('businesses')">‹ BACK TO BUSINESSES</button>
+  <h3 class="page-heading">Business Market</h3>
+  <p class="note">Browse businesses available for purchase.</p>
+  <div id="businessList" class="business-grid"><p class="small">Loading businesses…</p></div>
  </div>
  <div class="section page-section" data-page="empire">
   <h3>Company Empire — Shareholder Marketplace</h3>
@@ -217,18 +218,29 @@ button:disabled{opacity:.55}
 
 <script>
 
-function showPage(page){
+function showPage(page, options={}){
+ const validPages=new Set(["home","bank","market","portfolio","businesses","business-market","empire","players","settings"]);
+ if(!validPages.has(page)) page="home";
  document.querySelectorAll("#game [data-page]").forEach(section=>{
   section.classList.toggle("page-active",section.dataset.page===page);
  });
  document.querySelectorAll(".bottom-nav [data-nav]").forEach(button=>{
-  const active=button.dataset.nav===page;
+  const active=button.dataset.nav===page || (page==="business-market" && button.dataset.nav==="businesses");
   button.classList.toggle("active",active);
   if(active) button.setAttribute("aria-current","page");
   else button.removeAttribute("aria-current");
  });
+ document.getElementById("game").dataset.currentPage=page;
+ if(!options.fromHistory){
+  const nextHash="#"+page;
+  if(window.location.hash!==nextHash) history.pushState({page}, "", nextHash);
+ }
  window.scrollTo({top:0,behavior:"smooth"});
 }
+window.addEventListener("popstate",()=>{
+ const page=window.location.hash.slice(1);
+ showPage(page||"home",{fromHistory:true});
+});
 
 const SUPABASE_URL = "https://paxupgituolmfxsqudqc.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_WgbVYvbfBdYa--Wd3kWFiQ_5r1lkyYm";
@@ -853,7 +865,7 @@ async function signUp(){
  setBusy(true);
  showMessage("authMessage","Creating your account…");
  try{
-  const {data,error}=await supabaseClient.auth.signUp({email,password,options:{emailRedirectTo:"https://lebelokemet-ctrl.github.io/dynasty-empire/"}});
+  const {data,error}=await supabaseClient.auth.signUp({email,password,options:{emailRedirectTo:"https://lebelokemet-ctrl.github.io/dynasty-empire-/"}});
   if(error)showMessage("authMessage","Account creation failed: "+error.message);
   else if(data.session)await loadPlayer();
   else showMessage("authMessage","Account created. You can now try signing in.");
