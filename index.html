@@ -138,6 +138,13 @@ button:disabled{opacity:.55}
    <button type="button" id="homeMessengerButton" onclick="showPage('messenger')">DYNASTY MESSENGER <span id="homeMessengerUnread" class="home-messenger-badge hidden">0</span></button>
   </div>
  </div>
+ <div class="card page-section" data-page="home" style="margin-top:14px">
+  <div class="gold"><strong>DYNASTY SAVINGS ACCOUNT</strong></div>
+  <div class="small" style="margin-top:10px">YOUR SAVINGS BALANCE</div>
+  <div class="balance" id="homeSavingsBalance">Loading…</div>
+  <p class="note">Your savings are kept separate from your everyday virtual balance.</p>
+  <button type="button" class="secondary" onclick="showPage('bank')">VIEW SAVINGS ACCOUNT</button>
+ </div>
  <div class="section page-section" data-page="players">
   <h3>Player Profile</h3>
   <p class="note">Choose a unique username so other players can find you. Use 3–20 letters, numbers or underscores.</p>
@@ -1157,12 +1164,12 @@ async function blockCurrentChatPlayer(){
 }
 
 async function loadSavings(){
- const walletEl=document.getElementById("bankWalletBalance"),balanceEl=document.getElementById("savingsBalance"),historyEl=document.getElementById("savingsHistory");
+ const walletEl=document.getElementById("bankWalletBalance"),balanceEl=document.getElementById("savingsBalance"),homeBalanceEl=document.getElementById("homeSavingsBalance"),historyEl=document.getElementById("savingsHistory");
  const {data:{user}}=await supabaseClient.auth.getUser();if(!user)return;
  const [w,s,h]=await Promise.all([supabaseClient.from("wallets").select("balance").eq("user_id",user.id).maybeSingle(),supabaseClient.rpc("get_my_savings"),supabaseClient.from("player_savings_transactions").select("transaction_type,amount,created_at,description").eq("user_id",user.id).order("created_at",{ascending:false}).limit(30)]);
  walletEl.textContent=w.error?"Unavailable":money(w.data?.balance||0);
  if(s.error){balanceEl.textContent="Unavailable";showMessage("savingsMessage","Could not load savings: "+s.error.message);return;}
- const a=Array.isArray(s.data)?s.data[0]:s.data;balanceEl.textContent=money(a?.balance||0);
+ const a=Array.isArray(s.data)?s.data[0]:s.data;balanceEl.textContent=money(a?.balance||0);if(homeBalanceEl)homeBalanceEl.textContent=money(a?.balance||0);
  if(h.error){historyEl.textContent="Could not load activity: "+h.error.message;return;}
  historyEl.innerHTML="";if(!h.data?.length){historyEl.innerHTML='<p class="small">No savings activity yet.</p>';return;}
  h.data.forEach(item=>{const row=document.createElement("div");row.className="transaction";const details=document.createElement("div"),title=document.createElement("strong"),info=document.createElement("div"),amount=document.createElement("strong");title.textContent=item.transaction_type==="interest"?"Daily-rate interest":item.transaction_type==="deposit"?"Deposit":"Withdrawal";info.className="small";info.textContent=new Date(item.created_at).toLocaleString()+" · "+(item.description||"");amount.textContent=(item.transaction_type==="withdrawal"?"−":"+")+money(item.amount);details.append(title,info);row.append(details,amount);historyEl.appendChild(row);});
