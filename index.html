@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DYNASTY EMPIRE</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js'"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2'"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:22px 18px 156px;background:#090b10;color:#fff;font-family:Arial,sans-serif;max-width:760px;margin-inline:auto}
@@ -908,7 +908,8 @@ async function loadMyBusinesses(){
   [["maintenance","Maintenance (R25,000)"],["marketing","Marketing (R50,000)"],["cut_costs","Cut costs"]].forEach(([action,label])=>{
    const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.addEventListener("click",()=>manageBusiness(entry.id,action,btn));controls.appendChild(btn);
   });
-  const upgradeBtn=document.createElement("button");upgradeBtn.type="button";upgradeBtn.textContent=Number(entry.upgrade_level||0)>=5?"MAX UPGRADES (5/5)":"UPGRADE BUSINESS (R50,000)";upgradeBtn.disabled=Number(entry.upgrade_level||0)>=5;upgradeBtn.addEventListener("click",()=>upgradeBusiness(entry.id,upgradeBtn));controls.appendChild(upgradeBtn);\n  row.append(photo,heading,renameWrap,controls);area.appendChild(row);
+  const upgradeBtn=document.createElement("button");upgradeBtn.type="button";upgradeBtn.textContent=Number(entry.upgrade_level||0)>=5?"MAX UPGRADES (5/5)":"UPGRADE BUSINESS (R50,000)";upgradeBtn.disabled=Number(entry.upgrade_level||0)>=5;upgradeBtn.addEventListener("click",()=>upgradeBusiness(entry.id,upgradeBtn));controls.appendChild(upgradeBtn);
+  row.append(photo,heading,renameWrap,controls);area.appendChild(row);
  });
  const note=document.createElement("p");note.className="note";note.textContent="Advertised income is the starting minimum. Each business can have 5 upgrades at R50,000 each; every upgrade adds 25% to base earning power. Maintenance +15%, marketing +10%, and cost cutting −10%. Performance can reach 160%. Income accrues continuously, updates your balance live, and continues while you are offline.";area.appendChild(note);
 }
