@@ -156,6 +156,9 @@ button:disabled{opacity:.55}
 .loan-card .loan-detail-line{display:block;color:#c4c6cc;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
 .loan-card .loan-status{display:inline-block;width:max-content;max-width:100%;padding:5px 10px;border-radius:20px;background:#292d37;color:#f0d18b;font-size:12px;font-weight:bold}
 .loan-card button{display:block;width:100%;max-width:none!important;margin:0;padding:14px;white-space:normal;line-height:1.35}
+
+.owned-business-next-payment{display:block;margin-top:8px;padding:9px 11px;border:1px solid #665638;border-radius:9px;background:#20232b;color:#f0d18b;font-size:14px;line-height:1.4;font-weight:600}
+.owned-business-next-payment .countdown-value{font-variant-numeric:tabular-nums;color:#fff}
 </style>
 </head>
 <body>
@@ -707,7 +710,11 @@ async function loadMyBusinesses(){
   const info=document.createElement("div");info.className="small";info.textContent=(business.location||"Location unavailable")+" • Performance "+(entry.performance??100)+"% (maximum 160%)";
   details.append(name,info);
   const earnings=document.createElement("strong");earnings.className="owned-business-earnings";earnings.textContent=business.income_per_hour?money(Math.floor(business.income_per_hour*entry.performance/100))+"/hr":"";
-  heading.append(details,earnings);
+  const nextPayment=document.createElement("div");nextPayment.className="owned-business-next-payment";
+  const lastCollected=entry.last_collected_at?new Date(entry.last_collected_at).getTime():Date.now();
+  nextPayment.dataset.nextPaymentAt=String(lastCollected+3600000);
+  nextPayment.innerHTML='NEXT PAYMENT IN <span class="countdown-value">01:00:00</span>';
+  heading.append(details,earnings,nextPayment);
   const renameWrap=document.createElement("div");renameWrap.className="business-rename";
   const renameLabel=document.createElement("label");renameLabel.textContent="BUSINESS DISPLAY NAME";
   const renameInput=document.createElement("input");renameInput.type="text";renameInput.maxLength=40;renameInput.autocomplete="off";renameInput.setAttribute("aria-label","Business display name");renameInput.value=entry.custom_name||business.name||"Business";renameInput.placeholder="Enter a display name";
@@ -720,6 +727,21 @@ async function loadMyBusinesses(){
   row.append(photo,heading,renameWrap,controls);area.appendChild(row);
  });
  const note=document.createElement("p");note.className="note";note.textContent="Advertised income is the starting minimum. Maintenance +15%, marketing +10%, and cost cutting −10%. Performance can reach 160%, which is 60% above advertised hourly income. Income is credited in completed hourly periods when you sign in.";area.appendChild(note);
+}
+function updateBusinessPaymentCountdowns(){
+ const now=Date.now();
+ document.querySelectorAll(".owned-business-next-payment").forEach(el=>{
+  const remaining=Math.max(0,Number(el.dataset.nextPaymentAt||0)-now);
+  const totalSeconds=Math.ceil(remaining/1000);
+  const hours=Math.floor(totalSeconds/3600),minutes=Math.floor((totalSeconds%3600)/60),seconds=totalSeconds%60;
+  const value=el.querySelector(".countdown-value");
+  if(value)value.textContent=String(hours).padStart(2,"0")+":"+String(minutes).padStart(2,"0")+":"+String(seconds).padStart(2,"0");
+  el.firstChild.textContent=remaining===0?"PAYMENT DUE — ":"NEXT PAYMENT IN ";
+ });
+}
+if(!window.businessPaymentCountdownTimer){
+ updateBusinessPaymentCountdowns();
+ window.businessPaymentCountdownTimer=window.setInterval(updateBusinessPaymentCountdowns,1000);
 }
 async function renameBusiness(playerBusinessId,input,button){
  const newName=input.value.trim();
