@@ -501,15 +501,18 @@ async function loadCompanyMarketplace(){
  const {data,error}=await supabaseClient.rpc("get_company_marketplace");
  if(error){list.textContent="Could not load companies: "+error.message;return;}
  if(!data?.length){list.innerHTML='<p class="small">No player companies yet. Create the first one.</p>';return;}
- const [ownedResult,businessResult,linksResult]=await Promise.all([
+ const [ownedResult,businessResult,linksResult,shareholderResult]=await Promise.all([
   supabaseClient.from("player_companies").select("id,treasury_balance,dividend_rate").eq("owner_user_id",user.id),
   supabaseClient.from("player_businesses").select("id,business_inventory(name)").eq("user_id",user.id),
-  supabaseClient.from("company_businesses").select("company_id,player_business_id")
+  supabaseClient.from("company_businesses").select("company_id,player_business_id"),
+  supabaseClient.from("company_shareholders").select("company_id").eq("user_id",user.id).gt("shares",0)
  ]);
  if(ownedResult.error){list.textContent="Could not load company treasuries: "+ownedResult.error.message;return;}
  if(businessResult.error){list.textContent="Could not load your businesses: "+businessResult.error.message;return;}
  if(linksResult.error){list.textContent="Could not load company business links: "+linksResult.error.message;return;}
+ if(shareholderResult.error){list.textContent="Could not load your shareholdings: "+shareholderResult.error.message;return;}
  const ownedMap=new Map((ownedResult.data||[]).map(row=>[String(row.id),row]));
+ const shareholderCompanyIds=new Set((shareholderResult.data||[]).map(row=>String(row.company_id)));
  const linkedIds=new Set((linksResult.data||[]).map(row=>String(row.player_business_id)));
  const availableBusinesses=(businessResult.data||[]).filter(row=>!linkedIds.has(String(row.id)));
  list.innerHTML="";
@@ -525,10 +528,13 @@ async function loadCompanyMarketplace(){
   item.append(registerHeading,registerArea);
   loadCompanyShareholders(company.company_id,registerArea);
 
-  const reportHeading=document.createElement("strong");reportHeading.textContent="Company financial report";
-  const reportArea=document.createElement("div");reportArea.className="business-meta";reportArea.textContent="Loading financial report…";
-  item.append(reportHeading,reportArea);
-  loadCompanyFinancialReport(company.company_id,reportArea);
+  const canViewFinancialReport=ownedMap.has(String(company.company_id))||shareholderCompanyIds.has(String(company.company_id));
+  if(canViewFinancialReport){
+   const reportHeading=document.createElement("strong");reportHeading.textContent="Company financial report";
+   const reportArea=document.createElement("div");reportArea.className="business-meta";reportArea.textContent="Loading financial report…";
+   item.append(reportHeading,reportArea);
+   loadCompanyFinancialReport(company.company_id,reportArea);
+  }
 
   if(user && company.founder_id===user.id){
    const treasury=ownedMap.get(String(company.company_id));
