@@ -196,6 +196,23 @@ button:disabled{opacity:.55}
    <div id="ceoCandidateList"><p class="small">Loading candidates…</p></div>
   </div>
   <div class="ceo-panel">
+   <h4>Department management team</h4>
+   <p class="note">Build your management team. Each department has candidates with different experience levels and salary expectations. You personally approve every appointment or replacement.</p>
+   <label class="small" for="managerDepartmentSelect">Choose a department</label>
+   <select id="managerDepartmentSelect" style="width:100%;padding:14px;margin-top:10px;background:#171a21;border:1px solid #444;border-radius:9px;color:#fff;font-size:15px" onchange="loadDepartmentManagerCandidates()">
+    <option>Finance</option><option>Human Resources</option><option>Operations</option><option>Marketing</option><option>Sales</option><option>Customer Relations</option>
+   </select>
+   <h4>Current management team</h4>
+   <div id="departmentManagerRoster"><p class="small">Loading department managers…</p></div>
+   <h4>Available candidates</h4>
+   <div id="departmentManagerCandidates"><p class="small">Choose a company to load candidates.</p></div>
+   <h4>Direct manager messages</h4>
+   <p class="note">Send a private instruction or question to the manager of the selected department. Replies will become available when the manager intelligence system is connected.</p>
+   <div id="departmentManagerChat" class="ceo-chat-log"><p class="small">No department selected.</p></div>
+   <textarea id="departmentManagerMessageInput" rows="3" maxlength="5000" placeholder="Write a message to this department manager…" style="width:100%;padding:14px;margin-top:12px;background:#171a21;border:1px solid #444;border-radius:9px;color:#fff;font-size:15px;resize:vertical"></textarea>
+   <button id="departmentManagerSendBtn" type="button" onclick="sendDepartmentManagerMessage()">SEND MANAGER MESSAGE</button>
+  </div>
+  <div class="ceo-panel">
    <h4>Private CEO conversation record</h4>
    <p class="note">You can save instructions and management notes here. CEO-generated replies will be added when the intelligence layer is connected.</p>
    <div id="ceoChatLog" class="ceo-chat-log"><p class="small">Choose a company to view its conversation.</p></div>
@@ -752,7 +769,7 @@ async function loadSelectedCeoCompany(){
  const select=document.getElementById("ceoCompanySelect");
  if(!select || !select.value)return;
  selectedCeoCompanyId=Number(select.value);
- await Promise.all([loadCeoProfile(),loadCeoChat(),loadCeoApprovals(),loadCeoCandidates()]);
+ await Promise.all([loadCeoProfile(),loadCeoChat(),loadCeoApprovals(),loadCeoCandidates(),loadDepartmentManagers(),loadDepartmentManagerCandidates(),loadDepartmentManagerChat()]);
 }
 
 async function loadCeoProfile(){
@@ -844,6 +861,94 @@ async function appointCeo(candidateId,button){
  }
  button.disabled=false;
 }
+
+async function loadDepartmentManagers(){
+ const area=document.getElementById("departmentManagerRoster");
+ if(!selectedCeoCompanyId){area.textContent="Choose a company first.";return;}
+ const {data,error}=await supabaseClient.from("company_department_managers")
+  .select("department,manager_name,experience_level,years_experience,salary,appointed_at")
+  .eq("company_id",selectedCeoCompanyId).eq("status","appointed").order("department");
+ if(error){area.textContent="Could not load management team: "+error.message;return;}
+ area.innerHTML="";
+ const departments=["Finance","Human Resources","Operations","Marketing","Sales","Customer Relations"];
+ departments.forEach(department=>{
+  const manager=data?.find(row=>row.department===department);
+  const card=document.createElement("div");card.className="ceo-approval";
+  const title=document.createElement("strong");title.textContent=department;
+  const detail=document.createElement("div");detail.className="business-meta";
+  detail.textContent=manager?manager.manager_name+" • "+manager.experience_level+" • "+manager.years_experience+" years • "+money(manager.salary)+"/month":"Position vacant";
+  card.append(title,detail);area.appendChild(card);
+ });
+}
+async function loadDepartmentManagerCandidates(){
+ const area=document.getElementById("departmentManagerCandidates");
+ if(!selectedCeoCompanyId){area.textContent="Choose a company first.";return;}
+ const department=document.getElementById("managerDepartmentSelect")?.value||"Finance";
+ area.textContent="Loading "+department+" candidates…";
+ const {data,error}=await supabaseClient.rpc("get_department_manager_candidates",{p_company_id:selectedCeoCompanyId,p_department:department});
+ if(error){area.textContent="Could not load candidates: "+error.message;return;}
+ area.innerHTML="";
+ (data||[]).forEach(candidate=>{
+  const card=document.createElement("div");card.className="ceo-approval";
+  const name=document.createElement("h4");name.textContent=candidate.candidate_name;
+  const meta=document.createElement("div");meta.className="business-meta";
+  meta.textContent=candidate.experience_level+" • "+candidate.years_experience+" years • Salary: "+money(candidate.salary_expectation)+"/month";
+  const interview=document.createElement("p");interview.className="note";interview.textContent=candidate.interview_summary;
+  const details=document.createElement("div");details.className="business-meta";details.style.whiteSpace="pre-line";
+  details.textContent="Qualifications: "+(candidate.qualifications||[]).join(", ")+"\nStrengths: "+(candidate.strengths||[]).join(", ")+"\nDevelopment areas: "+(candidate.development_areas||[]).join(", ");
+  card.append(name,meta,interview,details);
+  if(candidate.status==="available"){
+   const btn=document.createElement("button");btn.textContent="APPOINT AS "+department.toUpperCase()+" MANAGER";
+   btn.addEventListener("click",()=>appointDepartmentManager(candidate.id,candidate.candidate_name,department,btn));
+   card.appendChild(btn);
+  }else{
+   const status=document.createElement("div");status.className="ceo-status";status.textContent="ALREADY APPOINTED";card.appendChild(status);
+  }
+  area.appendChild(card);
+ });
+}
+async function appointDepartmentManager(candidateId,candidateName,department,button){
+ const {data:existing}=await supabaseClient.from("company_department_managers").select("manager_name").eq("company_id",selectedCeoCompanyId).eq("department",department).maybeSingle();
+ const warning=existing?.manager_name?"Replace "+existing.manager_name+" with "+candidateName+" as "+department+" manager? The previous appointment will be preserved in management history.":"Appoint "+candidateName+" as "+department+" manager?";
+ if(!confirm(warning+" Monthly salary: "+money((await supabaseClient.from("company_department_manager_candidates").select("salary_expectation").eq("id",candidateId).maybeSingle()).data?.salary_expectation||0)+". This is a virtual game salary."))return;
+ button.disabled=true;
+ const {data,error}=await supabaseClient.rpc("appoint_department_manager",{p_company_id:selectedCeoCompanyId,p_candidate_id:candidateId});
+ if(error)showMessage("ceoMessageStatus","Could not appoint manager: "+error.message);
+ else{showMessage("ceoMessageStatus",data.manager_name+" appointed as "+data.department+" manager.");await Promise.all([loadDepartmentManagers(),loadDepartmentManagerCandidates()]);}
+ button.disabled=false;
+}
+async function loadDepartmentManagerChat(){
+ const area=document.getElementById("departmentManagerChat");
+ if(!area||!selectedCeoCompanyId)return;
+ const department=document.getElementById("managerDepartmentSelect")?.value||"Finance";
+ const {data,error}=await supabaseClient.from("department_manager_messages").select("id,sender_role,message,created_at").eq("company_id",selectedCeoCompanyId).eq("department",department).order("created_at",{ascending:true}).limit(100);
+ if(error){area.textContent="Could not load manager messages: "+error.message;return;}
+ area.innerHTML="";
+ if(!data?.length){area.innerHTML='<p class="small">No messages yet for this department.</p>';return;}
+ data.forEach(entry=>{
+  const bubble=document.createElement("div");bubble.className="ceo-message "+(entry.sender_role==="owner"?"owner":"");
+  const sender=document.createElement("strong");sender.textContent=entry.sender_role==="owner"?"You":entry.sender_role==="manager"?"Manager":"System";
+  const message=document.createElement("div");message.textContent=entry.message;
+  const time=document.createElement("div");time.className="small";time.textContent=new Date(entry.created_at).toLocaleString();
+  bubble.append(sender,message,time);area.appendChild(bubble);
+ });
+ area.scrollTop=area.scrollHeight;
+}
+async function sendDepartmentManagerMessage(){
+ const input=document.getElementById("departmentManagerMessageInput");
+ const button=document.getElementById("departmentManagerSendBtn");
+ const message=input.value.trim(),department=document.getElementById("managerDepartmentSelect")?.value||"Finance";
+ if(!selectedCeoCompanyId||!message){showMessage("ceoMessageStatus","Choose a company and write a message first.");return;}
+ button.disabled=true;
+ const {data:{user}}=await supabaseClient.auth.getUser();
+ const {error}=await supabaseClient.from("department_manager_messages").insert({company_id:selectedCeoCompanyId,owner_user_id:user.id,department,sender_role:"owner",message});
+ if(error)showMessage("ceoMessageStatus","Could not save manager message: "+error.message);
+ else{input.value="";showMessage("ceoMessageStatus","Message saved in the "+department+" manager's private history.");await loadDepartmentManagerChat();}
+ button.disabled=false;
+}
+document.addEventListener("change",event=>{
+ if(event.target?.id==="managerDepartmentSelect")loadDepartmentManagerChat();
+});
 
 async function loadCeoChat(){
  const area=document.getElementById("ceoChatLog");
