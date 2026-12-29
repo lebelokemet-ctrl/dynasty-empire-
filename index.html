@@ -655,7 +655,7 @@ async function loadEarningsOverview(username){
   if(linkedIds.has(String(entry.id)))continue;
   const amount=Number(entry.business_inventory?.income_per_hour||0)*Number(entry.performance||100)/100;
   directHourly+=amount;
-  payments.push({title:(entry.business_inventory?.name||"Business")+" — business income",amount,due:new Date(entry.last_collected_at||Date.now()).getTime()+3600000,kind:"Business payment"});
+  payments.push({title:(entry.business_inventory?.name||"Business")+" — business income",amount,kind:"Continuous income • accrues every second"});
  }
  for(const holding of shareRows){
   const company=companies.find(c=>String(c.id)===String(holding.company_id));if(!company)continue;
@@ -665,23 +665,21 @@ async function loadEarningsOverview(username){
    const business=link.player_businesses;if(!business)continue;
    const amount=Number(business.business_inventory?.income_per_hour||0)*Number(business.performance||100)/100*Number(company.dividend_rate??100)/100*Number(holding.shares||0)/totalShares;
    shareHourly+=amount;
-   payments.push({title:company.company_name+" — shareholder dividend",amount,due:new Date(business.last_collected_at||Date.now()).getTime()+3600000,kind:"Estimated share payment"});
+   payments.push({title:company.company_name+" — shareholder dividend",amount,kind:"Estimated shareholder dividend • subject to company distributions"});
   }
  }
  document.getElementById("earningsBusinessHourly").textContent=money(Math.floor(directHourly))+"/hr";
  document.getElementById("earningsShareHourly").textContent=money(Math.floor(shareHourly))+"/hr";
  area.innerHTML="";
  if(!payments.length){area.innerHTML='<div class="small">No business or share payments found yet. Your payment estimates will appear here when you own businesses or company shares.</div>';return;}
- payments.sort((a,b)=>a.due-b.due);
+ payments.sort((a,b)=>a.title.localeCompare(b.title));
  payments.forEach(payment=>{
-  const row=document.createElement("div");row.className="earnings-payment-row";row.dataset.earningsDue=String(payment.due);
+  const row=document.createElement("div");row.className="earnings-payment-row";
   const title=document.createElement("strong");title.textContent=payment.title;
-  const amount=document.createElement("div");amount.className="small";amount.textContent="Estimated payment: "+money(Math.floor(payment.amount));
-  const kind=document.createElement("div");kind.className="small";kind.textContent=payment.kind+" • estimated hourly amount";
-  const timer=document.createElement("div");timer.className="earnings-countdown";timer.textContent=formatEarningsCountdown(payment.due-Date.now());
-  row.append(title,amount,kind,timer);area.appendChild(row);
+  const amount=document.createElement("div");amount.className="small";amount.textContent="Estimated hourly amount: "+money(Math.floor(payment.amount));
+  const kind=document.createElement("div");kind.className="small";kind.textContent=payment.kind;
+  row.append(title,amount,kind);area.appendChild(row);
  });
- renderEarningsCountdowns();if(earningsCountdownTimer)clearInterval(earningsCountdownTimer);earningsCountdownTimer=setInterval(renderEarningsCountdowns,1000);
 }
 async function loadPlayer(){
  const {data:{user},error:userError}=await supabaseClient.auth.getUser();
