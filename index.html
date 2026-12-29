@@ -981,13 +981,16 @@ async function loadCompanyMarketplace(){
 
   }
 
-  const sellHeading=document.createElement("strong");sellHeading.textContent="Sell your shares";
-  const sellNote=document.createElement("div");sellNote.className="business-meta";sellNote.textContent="Shareholders can list their own shares here. Enter the percentage you want to sell and the price per 1%.";
-  const percent=document.createElement("input");percent.type="number";percent.min="1";percent.max="100";percent.step="1";percent.placeholder="Percentage to sell";
-  const price=document.createElement("input");price.type="number";price.min="1";price.step="1";price.placeholder="Price per 1% (virtual R)";
-  const sellBtn=document.createElement("button");sellBtn.textContent="LIST SHARES FOR SALE";
-  sellBtn.addEventListener("click",()=>listCompanyShares(company.company_id,percent,price,sellBtn));
-  item.append(sellHeading,sellNote,percent,price,sellBtn);
+  // Only a current shareholder may see the controls for selling shares.
+  if(shareholderCompanyIds.has(String(company.company_id))){
+   const sellHeading=document.createElement("strong");sellHeading.textContent="Sell your shares";
+   const sellNote=document.createElement("div");sellNote.className="business-meta";sellNote.textContent="You can list only shares you own. Enter the percentage you want to sell and the price per 1%.";
+   const percent=document.createElement("input");percent.type="number";percent.min="1";percent.max="100";percent.step="1";percent.placeholder="Percentage to sell";
+   const price=document.createElement("input");price.type="number";price.min="1";price.step="1";price.placeholder="Price per 1% (virtual R)";
+   const sellBtn=document.createElement("button");sellBtn.textContent="LIST SHARES FOR SALE";
+   sellBtn.addEventListener("click",()=>listCompanyShares(company.company_id,percent,price,sellBtn));
+   item.append(sellHeading,sellNote,percent,price,sellBtn);
+  }
   list.appendChild(item);
  });
 }
