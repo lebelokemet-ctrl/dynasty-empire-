@@ -260,7 +260,7 @@ button:disabled{opacity:.55}
   <div class="business-shortcut-grid">
    <button type="button" class="business-market-shortcut" onclick="document.getElementById('myBusinesses').scrollIntoView({behavior:'smooth',block:'start'})"><span class="shortcut-icon">▰</span><span><strong>My Businesses</strong><small>View and manage businesses you own</small></span><span class="shortcut-arrow">›</span></button>
    <button type="button" class="business-market-shortcut" onclick="showPage('business-market')"><span class="shortcut-icon">▦</span><span><strong>Business Market</strong><small>Open the business marketplace</small></span><span class="shortcut-arrow">›</span></button>
-   <button type="button" class="business-market-shortcut" onclick="showPage('market')"><span class="shortcut-icon">⌂</span><span><strong>Real Estate</strong><small>Explore properties and mansions</small></span><span class="shortcut-arrow">›</span></button>
+   <button type="button" class="business-market-shortcut" onclick="showPage('real-estate')"><span class="shortcut-icon">⌂</span><span><strong>Real Estate</strong><small>Explore properties and mansions</small></span><span class="shortcut-arrow">›</span></button>
   </div>
   <div id="myBusinesses"><p class="small">Loading your businesses…</p></div>
   <div id="businessMessage" class="message" aria-live="polite"></div>
@@ -282,11 +282,12 @@ button:disabled{opacity:.55}
   <h4>Shares available to buy</h4>
   <div id="shareListingList" class="business-grid"><p class="small">Loading share listings…</p></div>
  </div>
- <div class="section page-section" data-page="market">
-  <h3>Dynasty Estates — Property Marketplace</h3>
-  <p class="note">Explore apartments, homes, villas and estates. Buy with fictional game currency and build your empire.</p>
+ <div class="section page-section" data-page="real-estate">
+  <button type="button" class="secondary" onclick="showPage('businesses')">‹ BACK TO BUSINESSES</button>
+  <h3>Dynasty Real Estate Market</h3>
+  <p class="note">Buy apartments, houses, villas, mansions and estates using fictional game currency. Properties you purchase become part of your portfolio.</p>
   <p id="propertyMessage" class="message" aria-live="polite"></p>
-  <div id="propertyList" class="property-grid"><p class="small">Loading properties…</p></div>
+  <div id="propertyList" class="property-grid"><p class="small">Loading available properties…</p></div>
  </div>
  <div class="section page-section" data-page="portfolio">
   <h3>My Properties</h3>
@@ -362,7 +363,7 @@ button:disabled{opacity:.55}
 <script>
 
 function showPage(page, options={}){
- const validPages=new Set(["home","bank","market","portfolio","businesses","business-market","empire","players","messenger","settings"]);
+ const validPages=new Set(["home","bank","market","real-estate","portfolio","businesses","business-market","empire","players","messenger","settings"]);
  if(!validPages.has(page)) page="home";
  document.querySelectorAll("#game [data-page]").forEach(section=>{
   section.classList.toggle("page-active",section.dataset.page===page);
