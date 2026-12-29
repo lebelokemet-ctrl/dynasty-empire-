@@ -31,6 +31,7 @@ button:disabled{opacity:.55}
 .nav-button:focus-visible{outline:2px solid #8b9cff;outline-offset:2px}
 .page-heading{font-size:25px;margin:24px 0 8px}
 .home-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
+.help-quick-questions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}.help-quick-questions button{margin:0;min-height:48px;white-space:normal;line-height:1.3}.help-results{display:grid;gap:12px;margin-top:16px}.help-answer{background:#171a21;border:1px solid #45403a;border-radius:13px;padding:15px;line-height:1.55}.help-answer h4{margin:0 0 8px;color:#f0d18b}.help-answer p,.help-answer li{color:#ddd;font-size:14px;line-height:1.55}.help-answer ul{padding-left:20px}.help-personal{padding:16px;margin-top:20px}@media(max-width:430px){.help-quick-questions{grid-template-columns:1fr}}
 .home-actions button{margin:0;background:#242832;color:#fff;border:1px solid #444;border-radius:16px}
 @media(max-width:430px){body{padding-left:14px;padding-right:14px;padding-bottom:156px}.bottom-nav{gap:5px;padding:7px}.nav-button{font-size:11px;min-height:50px}.nav-button .nav-icon{font-size:19px}.card{padding:18px}}
 
@@ -189,6 +190,7 @@ button:disabled{opacity:.55}
    <button type="button" onclick="showPage('market')">EXPLORE MARKET</button>
    <button type="button" onclick="showPage('portfolio')">MY PORTFOLIO</button>
    <button type="button" onclick="showPage('empire')">MY EMPIRE</button>
+   <button type="button" onclick="showPage('help')">HELP CENTRE & PAYMENT GUIDE</button>
    <button type="button" id="homeMessengerButton" onclick="showPage('messenger')">DYNASTY MESSENGER <span id="homeMessengerUnread" class="home-messenger-badge hidden">0</span></button>
   </div>
  </div>
@@ -282,6 +284,25 @@ button:disabled{opacity:.55}
   <h4>Shares available to buy</h4>
   <div id="shareListingList" class="business-grid"><p class="small">Loading share listings…</p></div>
  </div>
+ <div class="section page-section" data-page="help">
+  <h3 class="page-heading">Dynasty Empire Help Centre</h3>
+  <p class="note">Ask questions in ordinary language. Find clear explanations, examples and guidance.</p>
+  <input id="helpSearchInput" type="search" autocomplete="off" placeholder="Try: When will I get my next dividend?" oninput="searchHelp()" onkeydown="if(event.key==='Enter')searchHelp()">
+  <div class="help-quick-questions">
+   <button type="button" class="secondary" onclick="askHelp('How do dividends work?')">How do dividends work?</button>
+   <button type="button" class="secondary" onclick="askHelp('When do I get paid?')">When do I get paid?</button>
+   <button type="button" class="secondary" onclick="askHelp('How much will I earn from my shares?')">How much can my shares earn?</button>
+   <button type="button" class="secondary" onclick="askHelp('How many minutes until my next payment?')">When is my next payment?</button>
+   <button type="button" class="secondary" onclick="askHelp('How do I set the dividend rate?')">Set a dividend rate</button>
+   <button type="button" class="secondary" onclick="askHelp('What is the company treasury?')">What is company treasury?</button>
+  </div>
+  <div id="helpResults" class="help-results" aria-live="polite"><p class="small">Choose a question or start typing above.</p></div>
+  <div class="help-personal card"><strong class="gold">YOUR SHAREHOLDER PAYMENT SUMMARY</strong>
+   <p class="note">Your current shareholdings and payments already received, using your signed-in game account.</p>
+   <button type="button" class="secondary" onclick="loadHelpPersonalSnapshot()">REFRESH MY PAYMENT SUMMARY</button>
+   <div id="helpPersonalSnapshot" class="help-results"><p class="small">Press refresh to load your details.</p></div>
+  </div>
+ </div>
  <div class="section page-section" data-page="real-estate">
   <button type="button" class="secondary" onclick="showPage('businesses')">‹ BACK TO BUSINESSES</button>
   <h3>Dynasty Real Estate Market</h3>
@@ -357,13 +378,14 @@ button:disabled{opacity:.55}
   <button type="button" class="nav-button" data-nav="empire" onclick="showPage('empire')"><span class="nav-icon">♛</span><span>Empire</span></button>
   <button type="button" class="nav-button" data-nav="players" onclick="showPage('players')"><span class="nav-icon">♙</span><span>Players</span></button>
   <button type="button" class="nav-button" data-nav="settings" onclick="showPage('settings')"><span class="nav-icon">⚙</span><span>Settings</span></button>
+  <button type="button" class="nav-button" data-nav="help" onclick="showPage('help')"><span class="nav-icon">?</span><span>Help</span></button>
  </nav>
 </main>
 
 <script>
 
 function showPage(page, options={}){
- const validPages=new Set(["home","bank","market","real-estate","portfolio","businesses","business-market","empire","players","messenger","settings"]);
+ const validPages=new Set(["home","bank","market","real-estate","portfolio","businesses","business-market","empire","players","messenger","settings","help"]);
  if(!validPages.has(page)) page="home";
  document.querySelectorAll("#game [data-page]").forEach(section=>{
   section.classList.toggle("page-active",section.dataset.page===page);
@@ -394,6 +416,21 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLI
 
 const money = value => "R" + Number(value || 0).toLocaleString("en-ZA",{minimumFractionDigits:2,maximumFractionDigits:2});
 function showMessage(id,text){document.getElementById(id).textContent=text;}
+
+const dynastyHelpArticles=[
+{keys:["dividend","dividends","distribution","distribute profit","shareholder profit"],title:"How do dividends work?",body:"A dividend is a payment made to people who own shares. Dynasty Empire has automatic revenue-sharing and manual dividends.",steps:["Automatic: the founder sets a rate from 0% to 100%. When company revenue is recorded, that percentage becomes the shareholder pool and is divided according to current share ownership.","Manual: the founder enters an amount and chooses PAY SHAREHOLDER DIVIDENDS. The amount is divided among shareholders according to their ownership and deducted from the company treasury.","Dividends are different from selling shares. Selling shares pays the seller for the shares; dividends are company distributions."]},
+{keys:["when do i get paid","when am i paid","when will i get paid","payment time","next payment","next dividend","how many minutes","how many hours","countdown","time left","minutes left","hours left"],title:"When will I receive my next shareholder payment?",body:"There is no fixed hourly or daily shareholder-payment schedule in the current system. Automatic payments happen when a company revenue transaction is recorded. A manual dividend is paid when the founder chooses to pay one.",steps:["An automatic dividend is distributed as part of a recorded revenue transaction, using the current dividend rate and current ownership.","A manual dividend is paid when the founder submits a valid payment from the company treasury.","The next revenue transaction is not scheduled, so the game cannot truthfully show minutes or hours remaining. There is no reliable countdown yet.","Check Money History to see payments already received."]},
+{keys:["how much money will i earn","how much will i earn","how much can i earn","earn from my shares","shareholder company","my shareholder","my shares","profit from shares","percentage i get","what percent"],title:"How much can I earn from my shares?",body:"Your share percentage determines your portion of a dividend pool. The exact payment depends on the amount distributed, the automatic dividend rate (for automatic payments), and your ownership when payment occurs.",steps:["Example: R100,000 recorded revenue at a 20% automatic rate creates a R20,000 shareholder pool.","If you own 10%, your portion is approximately R2,000.","If the founder manually declares a R50,000 dividend and you own 10%, your portion is approximately R5,000.","These are examples, not guaranteed earnings. The company must record revenue or the founder must declare a manual dividend. Rounding may affect small amounts."]},
+{keys:["automatic dividend rate","set dividend rate","change dividend rate","revenue rate"],title:"What does the automatic dividend rate mean?",body:"It is the percentage of each recorded company revenue payment that goes into the shareholder pool. It is not your personal ownership percentage and is not a percentage of net profit.",steps:["The founder can set a rate from 0% to 100%.","Example: a 25% rate on R40,000 recorded revenue creates a R10,000 shareholder pool.","The remaining R30,000 is retained by the company treasury, subject to game accounting rules.","Each shareholder receives their proportional part based on current shares."]},
+{keys:["company treasury","treasury balance","company money","remaining money"],title:"What is the company treasury?",body:"The company treasury is the company’s stored virtual-money balance. It is separate from your personal wallet. Manual shareholder dividends are paid from the treasury.",steps:["The founder can view the treasury in company controls.","A manual dividend cannot exceed the available treasury balance.","A higher automatic rate means a larger portion of each recorded revenue payment is distributed."]},
+{keys:["buy shares","share ownership","ownership percentage","percent ownership","how many shares"],title:"How do shares translate into ownership?",body:"In Dynasty Empire, 100 shares represent 1% ownership. A full company allocation is 10,000 shares, representing 100%.",steps:["1,000 shares = 10% ownership.","2,500 shares = 25% ownership.","5,000 shares = 50% ownership.","Your ownership percentage is used to calculate your portion of shareholder dividends."]},
+{keys:["sell shares","selling shares","share listing","sell my ownership"],title:"How do I sell shares?",body:"A shareholder can list shares they own for sale in the Company Empire marketplace. You choose the percentage and asking price per 1%. A buyer must purchase the listing for the sale to complete.",steps:["Only shares you own and have not already listed can be offered for sale.","Share sales are separate from dividends.","When a buyer purchases your listed shares, the buyer pays you the agreed virtual price and ownership moves to the buyer."]}
+];
+function helpCard(article){const card=document.createElement("article");card.className="help-answer";const h=document.createElement("h4");h.textContent=article.title;card.appendChild(h);const p=document.createElement("p");p.textContent=article.body;card.appendChild(p);if(article.steps){const ul=document.createElement("ul");article.steps.forEach(step=>{const li=document.createElement("li");li.textContent=step;ul.appendChild(li);});card.appendChild(ul);}return card;}
+function searchHelp(){const input=document.getElementById("helpSearchInput"),area=document.getElementById("helpResults");if(!input||!area)return;const query=input.value.trim().toLowerCase();area.innerHTML="";if(!query){area.textContent="Choose a question or start typing above.";return;}const words=query.split(/[^a-z0-9%]+/).filter(word=>word.length>2);const ranked=dynastyHelpArticles.map(article=>({article,score:article.keys.reduce((n,key)=>n+(query.includes(key)?5:0),0)+words.reduce((n,word)=>n+((article.title+" "+article.body+" "+article.steps.join(" ")).toLowerCase().includes(word)?1:0),0)})).filter(item=>item.score>0).sort((a,b)=>b.score-a.score).slice(0,4);if(!ranked.length){const card=document.createElement("div");card.className="help-answer";const h=document.createElement("h4");h.textContent="No exact answer found yet";const p=document.createElement("p");p.textContent="Try words such as dividends, payment time, shares, ownership percentage, treasury or selling shares.";card.append(h,p);area.appendChild(card);return;}ranked.forEach(item=>area.appendChild(helpCard(item.article)));}
+function askHelp(question){const input=document.getElementById("helpSearchInput");if(input){input.value=question;searchHelp();}}
+async function loadHelpPersonalSnapshot(){const area=document.getElementById("helpPersonalSnapshot");if(!area)return;area.textContent="Loading your shareholdings and payment history…";try{const auth=await supabaseClient.auth.getUser();const user=auth.data?.user;if(auth.error||!user)throw new Error("Please sign in to view your personal payment summary.");const results=await Promise.all([supabaseClient.from("company_shareholders").select("company_id,shares").eq("user_id",user.id).gt("shares",0),supabaseClient.rpc("get_my_money_history")]);if(results[0].error)throw results[0].error;if(results[1].error)throw results[1].error;const holdings=results[0].data||[],payouts=(results[1].data||[]).filter(row=>row.direction==="dividend");area.innerHTML="";if(!holdings.length){const p=document.createElement("p");p.textContent="You do not currently hold shares in any company.";area.appendChild(p);}else{const ids=holdings.map(row=>row.company_id);const companies=await supabaseClient.from("player_companies").select("id,company_name,dividend_rate").in("id",ids);if(companies.error)throw companies.error;const map=new Map((companies.data||[]).map(row=>[String(row.id),row]));holdings.forEach(row=>{const company=map.get(String(row.company_id));const card=document.createElement("div");card.className="help-answer";const h=document.createElement("h4");h.textContent=company?.company_name||("Company #"+row.company_id);const p=document.createElement("p");p.textContent="Your current ownership: "+(Number(row.shares)/100).toFixed(2)+"%.";const rate=document.createElement("p");rate.textContent="Automatic dividend rate: "+(company?Number(company.dividend_rate??100).toFixed(2)+"% of recorded revenue":"Not available.");card.append(h,p,rate);area.appendChild(card);});}const total=payouts.reduce((n,row)=>n+Number(row.amount||0),0);const card=document.createElement("div");card.className="help-answer";const h=document.createElement("h4");h.textContent="Shareholder payments already received";const p=document.createElement("p");p.textContent="Total recorded shareholder dividends in your money history: "+money(total)+".";const latest=document.createElement("p");latest.textContent=payouts.length?"Most recent shareholder payment: "+new Date(payouts[0].created_at).toLocaleString()+", "+money(payouts[0].amount)+".":"No shareholder dividend payments are recorded in your money history yet.";const timing=document.createElement("p");timing.textContent="Next payment: no countdown is available because automatic payments depend on when company revenue is recorded, not a fixed timer.";card.append(h,p,latest,timing);area.appendChild(card);}catch(error){area.textContent="Could not load your payment summary: "+(error?.message||String(error));}}
+
 function setBusy(busy){
  ["signInBtn","signUpBtn","sendBtn"].forEach(id=>{
   const button=document.getElementById(id);
