@@ -203,6 +203,12 @@ button:disabled{opacity:.55}
    <button type="button" class="secondary" onclick="loadCeoBriefing()">REFRESH CEO BRIEFING</button>
   </div>
   <div class="ceo-panel">
+   <h4>Permanent company history and CEO memory</h4>
+   <p class="note">A persistent archive of CEO instructions, manager discussions, leadership appointments and approval decisions. This history remains with the company when its CEO changes. It is a factual record, not AI-generated memory.</p>
+   <div id="ceoCompanyHistory"><p class="small">Loading company history…</p></div>
+   <button type="button" class="secondary" onclick="loadCeoCompanyHistory()">REFRESH COMPANY HISTORY</button>
+  </div>
+  <div class="ceo-panel">
    <h4>CEO recruitment and interviews</h4>
    <p class="note">Review the candidates, read their interview summaries, negotiate a monthly salary and appoint the candidate who accepts your offer. Salaries are paid in game currency.</p>
    <div id="ceoCandidateList"><p class="small">Loading candidates…</p></div>
@@ -781,7 +787,7 @@ async function loadSelectedCeoCompany(){
  const select=document.getElementById("ceoCompanySelect");
  if(!select || !select.value)return;
  selectedCeoCompanyId=Number(select.value);
- await Promise.all([loadCeoProfile(),loadCeoManagementSnapshot(),loadCeoBriefing(),loadCeoChat(),loadCeoApprovals(),loadCeoCandidates(),loadDepartmentManagers(),loadDepartmentManagerCandidates(),loadDepartmentManagerChat()]);
+ await Promise.all([loadCeoProfile(),loadCeoManagementSnapshot(),loadCeoBriefing(),loadCeoCompanyHistory(),loadCeoChat(),loadCeoApprovals(),loadCeoCandidates(),loadDepartmentManagers(),loadDepartmentManagerCandidates(),loadDepartmentManagerChat()]);
 }
 
 async function loadCeoBriefing(){
@@ -809,6 +815,30 @@ async function loadCeoBriefing(){
  area.appendChild(counts);
  const notice=document.createElement("p");notice.className="small";notice.textContent=data.notice+" Generated "+new Date(data.generated_at).toLocaleString()+".";
  area.appendChild(notice);
+}
+
+async function loadCeoCompanyHistory(){
+ const area=document.getElementById("ceoCompanyHistory");
+ if(!area||!selectedCeoCompanyId)return;
+ area.textContent="Loading permanent company history…";
+ const {data,error}=await supabaseClient.rpc("get_company_management_history",{p_company_id:selectedCeoCompanyId,p_limit:50});
+ if(error){area.textContent="Could not load company history: "+error.message;return;}
+ area.innerHTML="";
+ const count=document.createElement("div");count.className="business-meta";
+ count.textContent="Recorded company events: "+Number(data.event_count||0);
+ area.appendChild(count);
+ const note=document.createElement("p");note.className="small";note.textContent=data.memory_note||"Company history archive.";
+ area.appendChild(note);
+ const events=Array.isArray(data.events)?data.events:[];
+ if(!events.length){const empty=document.createElement("p");empty.className="note";empty.textContent="No history events have been recorded yet. New CEO and manager messages, leadership appointments and approval activity will appear here automatically.";area.appendChild(empty);return;}
+ const labels={ceo_message:"CEO conversation",manager_message:"Manager conversation",ceo_appointment:"CEO appointment",manager_appointment:"Department leadership",approval_proposal:"Approval proposal",approval_decision:"Approval decision"};
+ events.forEach(event=>{
+  const card=document.createElement("div");card.className="ceo-approval";
+  const title=document.createElement("strong");title.textContent=labels[event.event_type]||"Company event";
+  const summary=document.createElement("p");summary.className="note";summary.textContent=event.summary||"Recorded event";
+  const time=document.createElement("div");time.className="small";time.textContent=event.created_at?new Date(event.created_at).toLocaleString():"Date not recorded";
+  card.append(title,summary,time);area.appendChild(card);
+ });
 }
 
 async function loadCeoManagementSnapshot(){
