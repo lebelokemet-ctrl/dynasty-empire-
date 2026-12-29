@@ -236,10 +236,10 @@ button:disabled{opacity:.55}
   </div>
   <div class="ceo-panel">
    <h4>Private CEO conversation record</h4>
-   <p class="note">You can save instructions and management notes here. CEO-generated replies will be added when the intelligence layer is connected.</p>
+   <p class="note">Speak privately with your appointed CEO. Replies use the CEO profile and stored company history. The CEO can advise and prepare proposals, but cannot execute company actions.</p>
    <div id="ceoChatLog" class="ceo-chat-log"><p class="small">Choose a company to view its conversation.</p></div>
    <textarea id="ceoMessageInput" rows="3" maxlength="5000" placeholder="Write an instruction or message for your CEO…" style="width:100%;padding:14px;margin-top:12px;background:#171a21;border:1px solid #444;border-radius:9px;color:#fff;font-size:15px;resize:vertical"></textarea>
-   <button id="ceoSendBtn" type="button" onclick="sendCeoMessage()">SAVE MESSAGE / INSTRUCTION</button>
+   <button id="ceoSendBtn" type="button" onclick="sendCeoMessage()">SEND TO CEO</button>
    <p id="ceoMessageStatus" class="message" aria-live="polite"></p>
   </div>
   <div class="ceo-panel">
@@ -1141,13 +1141,24 @@ async function sendCeoMessage(){
  const message=input.value.trim();
  if(!selectedCeoCompanyId){showMessage("ceoMessageStatus","Choose a company first.");return;}
  if(!message){showMessage("ceoMessageStatus","Write a message first.");return;}
- button.disabled=true;showMessage("ceoMessageStatus","Saving your instruction…");
- const {data:{user}}=await supabaseClient.auth.getUser();
- const {error}=await supabaseClient.from("ceo_chat_messages").insert({
-  company_id:selectedCeoCompanyId,owner_user_id:user.id,sender_role:"owner",message
- });
- if(error)showMessage("ceoMessageStatus","Could not save message: "+error.message);
- else{input.value="";showMessage("ceoMessageStatus","Instruction saved in your company’s private CEO history.");await loadCeoChat();}
+ if(message.length>4000){showMessage("ceoMessageStatus","Keep your message under 4,000 characters.");return;}
+ button.disabled=true;showMessage("ceoMessageStatus","Your CEO is considering your message…");
+ try{
+  const {data,error}=await supabaseClient.functions.invoke("ceo-conversation",{
+   body:{company_id:Number(selectedCeoCompanyId),message}
+  });
+  if(error){
+   let detail=error.message||"The CEO conversation service could not be reached.";
+   try{const context=error.context;if(context?.json){const payload=await context.json();detail=payload.error||detail;}}catch{}
+   showMessage("ceoMessageStatus",detail);
+  }else if(data?.reply){
+   input.value="";
+   showMessage("ceoMessageStatus","Your CEO has replied.");
+   await loadCeoChat();
+  }else showMessage("ceoMessageStatus",data?.error||"The CEO did not return a reply.");
+ }catch(err){
+  showMessage("ceoMessageStatus","Could not contact your CEO: "+(err?.message||"unknown error"));
+ }
  button.disabled=false;
 }
 
