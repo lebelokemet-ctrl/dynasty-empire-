@@ -249,6 +249,11 @@ button:disabled{opacity:.55}
    <p id="ceoProposalStatus" class="message" aria-live="polite"></p>
    <div id="ceoApprovalList"><p class="small">Choose a company to view requests.</p></div>
   </div>
+  <div class="ceo-panel">
+   <h4>Approved CEO management tasks</h4>
+   <p class="note">When you approve a supported CEO proposal, you can convert it into a tracked management task. Tasks record work to review; they do not spend money, hire or dismiss staff, or change business ownership.</p>
+   <div id="ceoManagementTasks"><p class="small">Choose a company to view tasks.</p></div>
+  </div>
  </div>
   <div class="section page-section" data-page="settings">
   <h3>Settings</h3>
@@ -793,7 +798,7 @@ async function loadSelectedCeoCompany(){
  const select=document.getElementById("ceoCompanySelect");
  if(!select || !select.value)return;
  selectedCeoCompanyId=Number(select.value);
- await Promise.all([loadCeoProfile(),loadCeoManagementSnapshot(),loadCeoBriefing(),loadCeoCompanyHistory(),loadCeoChat(),loadCeoApprovals(),loadCeoCandidates(),loadDepartmentManagers(),loadDepartmentManagerCandidates(),loadDepartmentManagerBriefing(),loadDepartmentManagerChat()]);
+ await Promise.all([loadCeoProfile(),loadCeoManagementSnapshot(),loadCeoBriefing(),loadCeoCompanyHistory(),loadCeoChat(),loadCeoApprovals(),loadCeoManagementTasks(),loadCeoCandidates(),loadDepartmentManagers(),loadDepartmentManagerCandidates(),loadDepartmentManagerBriefing(),loadDepartmentManagerChat()]);
 }
 
 async function loadCeoBriefing(){
@@ -1163,7 +1168,7 @@ async function loadCeoApprovals(){
  const area=document.getElementById("ceoApprovalList");
  if(!selectedCeoCompanyId){area.textContent="Choose a company to view requests.";return;}
  const {data,error}=await supabaseClient.from("ceo_approval_requests")
-  .select("id,category,title,details,requested_amount,status,decision_note,created_at,proposal_origin,priority,expected_outcome,risk_assessment,evidence,proposed_action")
+  .select("id,category,title,details,requested_amount,status,decision_note,created_at,proposal_origin,proposal_key,priority,expected_outcome,risk_assessment,evidence,proposed_action")
   .eq("company_id",selectedCeoCompanyId).order("created_at",{ascending:false}).limit(50);
  if(error){area.textContent="Could not load approval requests: "+error.message;return;}
  area.innerHTML="";
@@ -1180,6 +1185,10 @@ async function loadCeoApprovals(){
   if(request.proposed_action){const action=document.createElement("p");action.className="business-meta";action.textContent="Recommended next step: "+request.proposed_action;item.appendChild(action);}
   if(request.evidence&&Object.keys(request.evidence).length){const evidence=document.createElement("p");evidence.className="small";evidence.textContent="Recorded evidence: "+JSON.stringify(request.evidence);item.appendChild(evidence);}
   const status=document.createElement("div");status.className="ceo-status";status.textContent=request.status.toUpperCase();item.appendChild(status);
+  if(request.status==="approved"&&request.proposal_origin==="ceo_rules"&&["leadership_gaps","empty_business_portfolio","underperforming_businesses"].includes(request.proposal_key)){
+   const execute=document.createElement("button");execute.type="button";execute.className="secondary";execute.textContent="CREATE MANAGEMENT TASK";
+   execute.addEventListener("click",()=>executeApprovedCeoProposal(request.id,execute));item.appendChild(execute);
+  }
   if(request.decision_note){const note=document.createElement("p");note.className="small";note.textContent="Owner decision note: "+request.decision_note;item.appendChild(note);}
   if(request.status==="pending"){
    const noteInput=document.createElement("textarea");noteInput.rows=2;noteInput.maxLength=1000;noteInput.placeholder="Optional decision note…";noteInput.style.width="100%";noteInput.style.marginTop="8px";
@@ -1200,6 +1209,39 @@ async function decideCeoApproval(requestId,status,button,note){
  if(error)showMessage("ceoProposalStatus","Could not record decision: "+error.message);
  else{showMessage("ceoProposalStatus","Your "+status+" decision has been recorded. No business action was executed.");await Promise.all([loadCeoApprovals(),loadCeoBriefing(),loadCeoCompanyHistory()]);}
  button.disabled=false;
+}
+
+async function executeApprovedCeoProposal(requestId,button){
+ button.disabled=true;
+ showMessage("ceoProposalStatus","Creating the approved management task…");
+ const {data,error}=await supabaseClient.rpc("execute_approved_ceo_proposal",{p_request_id:requestId});
+ if(error)showMessage("ceoProposalStatus","Could not create task: "+error.message);
+ else{
+  showMessage("ceoProposalStatus",data.message||"Management task created.");
+  await Promise.all([loadCeoManagementTasks(),loadCeoApprovals(),loadCeoCompanyHistory()]);
+ }
+ button.disabled=false;
+}
+
+async function loadCeoManagementTasks(){
+ const area=document.getElementById("ceoManagementTasks");
+ if(!area)return;
+ if(!selectedCeoCompanyId){area.textContent="Choose a company to view tasks.";return;}
+ const {data,error}=await supabaseClient.from("company_management_tasks")
+  .select("id,task_type,title,description,priority,status,created_at")
+  .eq("company_id",selectedCeoCompanyId).order("created_at",{ascending:false}).limit(50);
+ if(error){area.textContent="Could not load management tasks: "+error.message;return;}
+ area.innerHTML="";
+ if(!data?.length){area.innerHTML='<p class="small">No management tasks have been created yet. Approve a supported CEO proposal, then choose CREATE MANAGEMENT TASK.</p>';return;}
+ data.forEach(task=>{
+  const item=document.createElement("div");item.className="ceo-approval";
+  const title=document.createElement("strong");title.textContent=task.title;
+  const meta=document.createElement("div");meta.className="small";
+  meta.textContent=task.task_type.replaceAll("_"," ")+" • "+String(task.priority).toUpperCase()+" • "+String(task.status).replaceAll("_"," ").toUpperCase();
+  const description=document.createElement("p");description.className="note";description.textContent=task.description;
+  const date=document.createElement("div");date.className="small";date.textContent="Created "+new Date(task.created_at).toLocaleString();
+  item.append(title,meta,description,date);area.appendChild(item);
+ });
 }
 
 async function loadProperties(){
