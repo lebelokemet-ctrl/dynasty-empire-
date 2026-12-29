@@ -692,7 +692,8 @@ async function loadPlayer(){
  await primeSharePayoutBaseline();
  const incomeResult=await supabaseClient.rpc("collect_business_income");
  if(incomeResult.error) showMessage("businessMessage","Income update: "+incomeResult.error.message);
- else {if(Number(incomeResult.data||0)>0)notifyPaymentReceived();await checkNewShareholderPayouts();startAutomaticIncomeCollection();}
+ else {if(Number(incomeResult.data||0)>0)notifyPaymentReceived();await checkNewShareholderPayouts();}
+ startAutomaticIncomeCollection();
  const [profileResult,walletResult]=await Promise.all([
   supabaseClient.from("profiles").select("username").eq("id",user.id).maybeSingle(),
   supabaseClient.from("wallets").select("balance").eq("user_id",user.id).maybeSingle()
