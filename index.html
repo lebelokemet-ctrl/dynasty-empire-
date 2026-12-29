@@ -71,7 +71,7 @@ button:disabled{opacity:.55}
 .messenger-layout{display:grid;grid-template-columns:minmax(220px,.78fr) minmax(0,1.5fr);gap:0;margin:0;min-height:520px}
 .chat-panel{background:#101d24;border:0;border-right:1px solid #293b42;border-radius:0;padding:13px;min-width:0}
 .chat-list{display:flex;flex-direction:column;gap:2px;max-height:620px;overflow:auto}
-.chat-list-item{width:100%;margin:0;padding:14px 10px;text-align:left;background:transparent;color:#fff;border:0;border-bottom:1px solid #29383e;border-radius:0}
+.chat-list-item{width:100%;margin:0;padding:14px 10px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;background:transparent;color:#fff;border:0;border-bottom:1px solid #29383e;border-radius:0}.chat-list-copy{min-width:0;flex:1}.chat-unread-badge,.messenger-unread-badge{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:#25d366;color:#062b20;font-size:12px;font-weight:800;white-space:nowrap}.messenger-unread-badge{margin-left:8px;vertical-align:middle}.home-messenger-badge{display:inline-flex;min-width:20px;height:20px;align-items:center;justify-content:center;margin-left:8px;padding:0 6px;border-radius:999px;background:#25d366;color:#062b20;font-size:11px;font-weight:800}
 .chat-list-item.active{background:#1c333a;border-color:#35535a}
 .chat-list-item strong,.chat-list-item small{display:block;overflow-wrap:anywhere}
 .chat-list-item strong{font-size:15px}.chat-list-item small{color:#9fb0b5;margin-top:5px;font-weight:normal}
@@ -135,7 +135,7 @@ button:disabled{opacity:.55}
    <button type="button" onclick="showPage('market')">EXPLORE MARKET</button>
    <button type="button" onclick="showPage('portfolio')">MY PORTFOLIO</button>
    <button type="button" onclick="showPage('empire')">MY EMPIRE</button>
-   <button type="button" onclick="showPage('messenger')">DYNASTY MESSENGER</button>
+   <button type="button" id="homeMessengerButton" onclick="showPage('messenger')">DYNASTY MESSENGER <span id="homeMessengerUnread" class="home-messenger-badge hidden">0</span></button>
   </div>
  </div>
  <div class="section page-section" data-page="players">
@@ -239,7 +239,7 @@ button:disabled{opacity:.55}
  </div>
   <div id="messengerPage" class="section page-section" data-page="messenger">
   <div class="messenger-page">
-   <div class="messenger-topbar"><div><h3>Dynasty Messenger</h3><small>Private and group conversations</small></div><span aria-hidden="true">●</span></div>
+   <div class="messenger-topbar"><div><h3>Dynasty Messenger <span id="messengerUnreadBadge" class="messenger-unread-badge hidden">0</span></h3><small>Private and group conversations</small></div><span aria-hidden="true">●</span></div>
    <div class="messenger-tools">
     <p class="note" style="margin:0 0 8px;color:#c3d7d9">Chat with other players using in-game usernames. Never share personal contact details, passwords or private information.</p>
     <details><summary>＋ Start a private chat</summary><div class="chat-create-grid"><input id="chatUsername" maxlength="20" autocomplete="off" placeholder="Player username"><button type="button" id="startChatBtn" onclick="startPrivateChat()">START CHAT</button></div><p id="chatStartMessage" class="message" aria-live="polite"></p></details>
@@ -927,8 +927,10 @@ async function initPlayerMessenger(userId){
  if(chatRealtimeChannel) await supabaseClient.removeChannel(chatRealtimeChannel);
  chatRealtimeChannel=supabaseClient.channel("dynasty-player-messenger")
   .on("postgres_changes",{event:"INSERT",schema:"public",table:"chat_messages"},payload=>{
-   if(payload.new?.conversation_id===activeChatId) loadChatMessages(activeChatId);
-   else loadChatList();
+   if(payload.new?.conversation_id===activeChatId){
+    loadChatMessages(activeChatId);
+    markCurrentChatRead();
+   }else loadChatList();
   })
   .subscribe();
  await Promise.all([loadChatList(),loadChatInvites()]);
@@ -973,16 +975,20 @@ async function loadChatList(){
  const {data,error}=await supabaseClient.rpc("list_my_chats");
  if(error){area.textContent="Could not load chats: "+error.message;return;}
  chatRows=data||[];
+ updateMessengerUnreadBadges();
  area.innerHTML="";
  if(!chatRows.length){area.textContent="No conversations yet. Start a private chat or create a group above.";return;}
  chatRows.forEach(chat=>{
   const item=document.createElement("button");
   item.type="button";item.className="chat-list-item"+(chat.conversation_id===activeChatId?" active":"");
+  const copy=document.createElement("span");copy.className="chat-list-copy";
   const title=document.createElement("strong");
   title.textContent=chat.conversation_type==="group"?(chat.conversation_name||"Group chat"):"@"+(chat.other_username||"Player");
   const preview=document.createElement("small");
   preview.textContent=(chat.last_message||"No messages yet")+(chat.conversation_type==="group"?" · "+chat.member_count+" members":"");
-  item.append(title,preview);
+  copy.append(title,preview);item.append(copy);
+  const unread=Number(chat.unread_count||0);
+  if(unread){const badge=document.createElement("span");badge.className="chat-unread-badge";badge.textContent=unread>99?"99+":String(unread);badge.setAttribute("aria-label",unread+" unread messages");item.append(badge);}
   item.addEventListener("click",()=>openPlayerChat(chat));
   area.appendChild(item);
  });
@@ -1046,7 +1052,25 @@ async function openPlayerChat(chat){
    showMessage("chatMessageStatus","This player is blocked. Earlier messages remain visible.");
   }else showMessage("chatMessageStatus","");
  }else showMessage("chatMessageStatus","");
+ await markCurrentChatRead();
  await Promise.all([loadChatMessages(activeChatId),loadChatList()]);
+}
+
+async function markCurrentChatRead(){
+ if(!activeChatId||!chatCurrentUserId)return;
+ const {error}=await supabaseClient.rpc("mark_chat_read",{p_conversation_id:activeChatId});
+ if(error)console.warn("Could not update chat read status:",error.message);
+}
+
+function updateMessengerUnreadBadges(){
+ const total=chatRows.reduce((sum,chat)=>sum+Number(chat.unread_count||0),0);
+ const top=document.getElementById("messengerUnreadBadge");
+ const home=document.getElementById("homeMessengerUnread");
+ [top,home].forEach(badge=>{
+  if(!badge)return;
+  badge.textContent=total>99?"99+":String(total);
+  badge.classList.toggle("hidden",total===0);
+ });
 }
 
 function showChatList(){document.querySelector("#messengerPage .messenger-page")?.classList.remove("chat-open");}
