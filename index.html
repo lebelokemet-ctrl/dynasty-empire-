@@ -934,13 +934,28 @@ async function renameBusiness(playerBusinessId,input,button){
  finally{button.disabled=false;button.textContent="SAVE NAME";}
 }
 async function manageBusiness(playerBusinessId,action,button){
+ if(button.disabled)return;
+ const actionNames={maintenance:"maintenance",marketing:"marketing",cut_costs:"cost reduction"};
  button.disabled=true;
- showMessage("businessMessage","Applying management decision…");
- const {data,error}=await supabaseClient.rpc("manage_business",{p_player_business_id:playerBusinessId,p_action:action});
- if(error)showMessage("businessMessage",error.message);
- else showMessage("businessMessage",data||"Management decision completed.");
- await Promise.all([refreshBalance(),loadMyBusinesses()]);
- button.disabled=false;
+ button.dataset.originalText=button.textContent;
+ button.textContent="PROCESSING…";
+ showMessage("businessMessage","Sending "+(actionNames[action]||"management")+" request…");
+ try{
+  const {data,error}=await supabaseClient.rpc("manage_business",{p_player_business_id:Number(playerBusinessId),p_action:action});
+  if(error){
+   const detail=error.message||error.details||error.hint||"The server rejected the request.";
+   showMessage("businessMessage","Management failed: "+detail);
+   return;
+  }
+  showMessage("businessMessage",String(data||"Management decision completed."));
+  await Promise.all([refreshBalance(),loadMyBusinesses()]);
+ }catch(err){
+  showMessage("businessMessage","Management request failed: "+(err?.message||String(err))+". Check your connection and try again.");
+ }finally{
+  button.disabled=false;
+  button.textContent=button.dataset.originalText||"Manage business";
+  delete button.dataset.originalText;
+ }
 }
 async function purchaseBusiness(businessId,button){
  button.disabled=true;showMessage("businessMessage","Checking business ownership…");
