@@ -191,6 +191,11 @@ button:disabled{opacity:.55}
   </select>
   <div id="ceoProfilePanel" class="ceo-panel"><p class="small">Loading CEO profile…</p></div>
   <div class="ceo-panel">
+   <h4>CEO recruitment and interviews</h4>
+   <p class="note">Review the candidates, read their interview summaries, negotiate a monthly salary and appoint the candidate who accepts your offer. Salaries are paid in game currency.</p>
+   <div id="ceoCandidateList"><p class="small">Loading candidates…</p></div>
+  </div>
+  <div class="ceo-panel">
    <h4>Private CEO conversation record</h4>
    <p class="note">You can save instructions and management notes here. CEO-generated replies will be added when the intelligence layer is connected.</p>
    <div id="ceoChatLog" class="ceo-chat-log"><p class="small">Choose a company to view its conversation.</p></div>
@@ -747,13 +752,13 @@ async function loadSelectedCeoCompany(){
  const select=document.getElementById("ceoCompanySelect");
  if(!select || !select.value)return;
  selectedCeoCompanyId=Number(select.value);
- await Promise.all([loadCeoProfile(),loadCeoChat(),loadCeoApprovals()]);
+ await Promise.all([loadCeoProfile(),loadCeoChat(),loadCeoApprovals(),loadCeoCandidates()]);
 }
 
 async function loadCeoProfile(){
  const area=document.getElementById("ceoProfilePanel");
  const {data,error}=await supabaseClient.from("company_ceos")
-  .select("id,company_id,ceo_name,personality,experience_level,status,salary,updated_at")
+  .select("id,company_id,candidate_id,ceo_name,personality,experience_level,years_experience,qualifications,strengths,weaknesses,interview_summary,status,salary,updated_at")
   .eq("company_id",selectedCeoCompanyId).maybeSingle();
  if(error){area.textContent="Could not load CEO profile: "+error.message;return;}
  area.innerHTML="";
@@ -766,9 +771,78 @@ async function loadCeoProfile(){
  area.append(heading,status,note);
  if(data?.status==="appointed"){
   const meta=document.createElement("div");meta.className="business-meta";
-  meta.textContent="Personality: "+(data.personality||"Not set")+" • Experience: "+data.experience_level+" • Fixed salary: "+money(data.salary);
+  meta.textContent="Personality: "+(data.personality||"Not set")+" • Experience: "+data.experience_level+" ("+Number(data.years_experience||0)+" years) • Fixed salary: "+money(data.salary)+" / month";
   area.appendChild(meta);
+  const interview=document.createElement("p");interview.className="note";interview.textContent=data.interview_summary||"No interview summary saved.";area.appendChild(interview);
+  [["Qualifications",data.qualifications],["Strengths",data.strengths],["Development areas",data.weaknesses]].forEach(([label,values])=>{
+   const line=document.createElement("div");line.className="business-meta";line.textContent=label+": "+((values||[]).join(", ")||"Not recorded");area.appendChild(line);
+  });
  }
+}
+
+
+async function loadCeoCandidates(){
+ const area=document.getElementById("ceoCandidateList");
+ if(!selectedCeoCompanyId){area.textContent="Choose a company first.";return;}
+ area.textContent="Loading candidate profiles…";
+ const {data,error}=await supabaseClient.rpc("get_company_ceo_candidates",{p_company_id:selectedCeoCompanyId});
+ if(error){area.textContent="Could not load candidates: "+error.message;return;}
+ area.innerHTML="";
+ if(!data?.length){area.textContent="No candidates are currently available.";return;}
+ data.forEach(candidate=>{
+  const card=document.createElement("div");card.className="ceo-approval";
+  const name=document.createElement("h4");name.textContent=candidate.candidate_name;
+  const meta=document.createElement("div");meta.className="business-meta";
+  meta.textContent=candidate.personality+" personality • "+candidate.experience_level+" • "+candidate.years_experience+" years’ experience";
+  const salary=document.createElement("div");salary.className="business-meta";
+  salary.textContent="Salary expectation: "+money(candidate.salary_expectation)+" per month";
+  const interview=document.createElement("p");interview.className="note";interview.textContent="Interview: “"+candidate.interview_summary+"”";
+  const details=document.createElement("div");details.className="business-meta";
+  details.textContent="Qualifications: "+(candidate.qualifications||[]).join(", ")+"\nStrengths: "+(candidate.strengths||[]).join(", ")+"\nDevelopment areas: "+(candidate.weaknesses||[]).join(", ");
+  details.style.whiteSpace="pre-line";
+  const negotiation=document.createElement("div");negotiation.className="ceo-status";
+  negotiation.textContent="Negotiation: "+String(candidate.negotiation_status||"not_started").replaceAll("_"," ").toUpperCase();
+  card.append(name,meta,salary,interview,details,negotiation);
+  if(candidate.negotiation_status!=="appointed"){
+   const offerLabel=document.createElement("label");offerLabel.className="small";offerLabel.textContent="Your monthly salary offer (virtual R)";
+   const offer=document.createElement("input");offer.type="number";offer.min="1";offer.step="1";offer.placeholder="Enter your offer";
+   if(candidate.negotiation_status==="counter_offer" && candidate.current_offer) offer.value=String(Math.max(Number(candidate.current_offer),Math.ceil(Number(candidate.salary_expectation)*0.95)));
+   const offerBtn=document.createElement("button");offerBtn.className="secondary";offerBtn.textContent="SUBMIT / REVISE SALARY OFFER";
+   offerBtn.addEventListener("click",()=>submitCeoOffer(candidate.id,offer,offerBtn));
+   card.append(offerLabel,offer,offerBtn);
+   if(candidate.negotiation_status==="accepted"){
+    const hireBtn=document.createElement("button");hireBtn.textContent="APPOINT THIS CEO";
+    hireBtn.addEventListener("click",()=>appointCeo(candidate.id,hireBtn));
+    card.appendChild(hireBtn);
+   }
+  }else{
+   const hired=document.createElement("div");hired.className="business-meta";hired.textContent="This candidate has already been appointed.";card.appendChild(hired);
+  }
+  area.appendChild(card);
+ });
+}
+
+async function submitCeoOffer(candidateId,input,button){
+ const offer=Number(input.value);
+ if(!Number.isSafeInteger(offer)||offer<1){showMessage("ceoMessageStatus","Enter a positive whole-number monthly salary offer.");return;}
+ button.disabled=true;
+ const {data,error}=await supabaseClient.rpc("submit_ceo_salary_offer",{p_candidate_id:candidateId,p_offer:offer});
+ if(error)showMessage("ceoMessageStatus","Salary negotiation failed: "+error.message);
+ else showMessage("ceoMessageStatus",data?.message||"Candidate response received.");
+ await loadCeoCandidates();
+ button.disabled=false;
+}
+
+async function appointCeo(candidateId,button){
+ if(!confirm("Appoint this candidate as your company CEO? If another CEO is already appointed, their appointment will be added to the company’s history."))return;
+ button.disabled=true;
+ const {data,error}=await supabaseClient.rpc("appoint_company_ceo",{p_company_id:selectedCeoCompanyId,p_candidate_id:candidateId});
+ if(error)showMessage("ceoMessageStatus","Could not appoint CEO: "+error.message);
+ else{
+  showMessage("ceoMessageStatus",(data?.ceo_name||"Your new CEO")+" has been appointed. Monthly salary: "+money(data?.salary)+".");
+  await Promise.all([loadCeoProfile(),loadCeoCandidates()]);
+ }
+ button.disabled=false;
 }
 
 async function loadCeoChat(){
