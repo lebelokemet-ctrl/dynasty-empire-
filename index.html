@@ -641,8 +641,8 @@ async function loadEarningsOverview(username){
  document.getElementById("imperialHolder").textContent=String(username||"DYNASTY PLAYER").toUpperCase();
  const {data:{user}}=await supabaseClient.auth.getUser();if(!user)return;
  const [businessRes,linksRes,shareRes,companyRes,allShareRes]=await Promise.all([
-  supabaseClient.from("player_businesses").select("id,last_collected_at,performance,business_inventory(name,income_per_hour)").eq("user_id",user.id),
-  supabaseClient.from("company_businesses").select("company_id,player_business_id,player_businesses(id,last_collected_at,performance,business_inventory(name,income_per_hour))"),
+  supabaseClient.from("player_businesses").select("id,last_collected_at,performance,upgrade_level,business_inventory(name,income_per_hour)").eq("user_id",user.id),
+  supabaseClient.from("company_businesses").select("company_id,player_business_id,player_businesses(id,last_collected_at,performance,upgrade_level,business_inventory(name,income_per_hour))"),
   supabaseClient.from("company_shareholders").select("company_id,shares").eq("user_id",user.id).gt("shares",0),
   supabaseClient.from("player_companies").select("id,company_name,dividend_rate"),
   supabaseClient.from("company_shareholders").select("company_id,shares")
@@ -653,7 +653,7 @@ async function loadEarningsOverview(username){
  let directHourly=0,shareHourly=0;const payments=[];
  for(const entry of businessRes.data||[]){
   if(linkedIds.has(String(entry.id)))continue;
-  const amount=Number(entry.business_inventory?.income_per_hour||0)*Number(entry.performance||100)/100;
+  const amount=Number(entry.business_inventory?.income_per_hour||0)*(1+Number(entry.upgrade_level||0)*0.10)*Number(entry.performance||100)/100;
   directHourly+=amount;
   payments.push({title:(entry.business_inventory?.name||"Business")+" — business income",amount,kind:"Continuous income • accrues every second"});
  }
@@ -663,7 +663,7 @@ async function loadEarningsOverview(username){
   if(totalShares<=0)continue;
   for(const link of links.filter(l=>String(l.company_id)===String(holding.company_id))){
    const business=link.player_businesses;if(!business)continue;
-   const amount=Number(business.business_inventory?.income_per_hour||0)*Number(business.performance||100)/100*Number(company.dividend_rate??100)/100*Number(holding.shares||0)/totalShares;
+   const amount=Number(business.business_inventory?.income_per_hour||0)*(1+Number(business.upgrade_level||0)*0.10)*Number(business.performance||100)/100*Number(company.dividend_rate??100)/100*Number(holding.shares||0)/totalShares;
    shareHourly+=amount;
    payments.push({title:company.company_name+" — shareholder dividend",amount,kind:"Estimated shareholder dividend • subject to company distributions"});
   }
@@ -866,7 +866,7 @@ async function loadBusinessMarketplace(){
 async function loadMyBusinesses(){
  const area=document.getElementById("myBusinesses");
  const [businessResult,companyLinksResult]=await Promise.all([
-  supabaseClient.from("player_businesses").select("id,purchased_at,last_collected_at,performance,custom_name,business_inventory(name,business_type,location,purchase_price,income_per_hour)").order("purchased_at",{ascending:false}),
+  supabaseClient.from("player_businesses").select("id,purchased_at,last_collected_at,performance,upgrade_level,custom_name,business_inventory(name,business_type,location,purchase_price,income_per_hour)").order("purchased_at",{ascending:false}),
   supabaseClient.from("company_businesses").select("player_business_id")
  ]);
  const {data,error}=businessResult;
@@ -890,11 +890,11 @@ async function loadMyBusinesses(){
   const heading=document.createElement("div");heading.className="owned-business-heading";
   const details=document.createElement("div");details.className="owned-business-details";
   const name=document.createElement("h4");name.className="owned-business-title";name.textContent=entry.custom_name||business.name||"Business";
-  const info=document.createElement("div");info.className="small";info.textContent=(business.location||"Location unavailable")+" • Performance "+(entry.performance??100)+"% (maximum 160%)";
+  const info=document.createElement("div");info.className="small";info.textContent=(business.location||"Location unavailable")+" • Performance "+(entry.performance??100)+"% (maximum 160%) • Upgrades "+Number(entry.upgrade_level||0)+"/5";
   details.append(name,info);
-  const earnings=document.createElement("strong");earnings.className="owned-business-earnings";earnings.textContent=business.income_per_hour?money(Math.floor(business.income_per_hour*entry.performance/100))+"/hr":"";
+  const earnings=document.createElement("strong");earnings.className="owned-business-earnings";earnings.textContent=business.income_per_hour?money(Math.floor(business.income_per_hour*(1+Number(entry.upgrade_level||0)*0.10)*entry.performance/100))+"/hr":"";
   const nextPayment=document.createElement("div");nextPayment.className="owned-business-next-payment";
-  const incomePerSecond=Number(business.income_per_hour||0)*Number(entry.performance||100)/3600;
+  const incomePerSecond=Number(business.income_per_hour||0)*(1+Number(entry.upgrade_level||0)*0.10)*Number(entry.performance||100)/3600;
   nextPayment.dataset.incomePerSecond=String(incomePerSecond);
   nextPayment.textContent="LIVE INCOME • "+money(incomePerSecond)+"/sec";
   heading.append(details,earnings,nextPayment);
@@ -907,9 +907,9 @@ async function loadMyBusinesses(){
   [["maintenance","Maintenance (R25,000)"],["marketing","Marketing (R50,000)"],["cut_costs","Cut costs"]].forEach(([action,label])=>{
    const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.addEventListener("click",()=>manageBusiness(entry.id,action,btn));controls.appendChild(btn);
   });
-  row.append(photo,heading,renameWrap,controls);area.appendChild(row);
+  const upgradeBtn=document.createElement("button");upgradeBtn.type="button";upgradeBtn.textContent=Number(entry.upgrade_level||0)>=5?"MAX UPGRADES (5/5)":"UPGRADE BUSINESS (R50,000)";upgradeBtn.disabled=Number(entry.upgrade_level||0)>=5;upgradeBtn.addEventListener("click",()=>upgradeBusiness(entry.id,upgradeBtn));controls.appendChild(upgradeBtn);\n  row.append(photo,heading,renameWrap,controls);area.appendChild(row);
  });
- const note=document.createElement("p");note.className="note";note.textContent="Advertised income is the starting minimum. Maintenance +15%, marketing +10%, and cost cutting −10%. Performance can reach 160%, which is 60% above advertised hourly income. Income now accumulates continuously, updates your balance live, and continues accruing while you are offline.";area.appendChild(note);
+ const note=document.createElement("p");note.className="note";note.textContent="Advertised income is the starting minimum. Each business can have 5 upgrades at R50,000 each; every upgrade adds 10% to base earning power. Maintenance +15%, marketing +10%, and cost cutting −10%. Performance can reach 160%. Income accrues continuously, updates your balance live, and continues while you are offline.";area.appendChild(note);
 }
 function updateBusinessPaymentCountdowns(){
  document.querySelectorAll(".owned-business-next-payment").forEach(el=>{
@@ -932,6 +932,18 @@ async function renameBusiness(playerBusinessId,input,button){
   showMessage("businessMessage","Business name saved: "+newName);
  }catch(err){showMessage("businessMessage","Could not save the business name. Please try again.");}
  finally{button.disabled=false;button.textContent="SAVE NAME";}
+}
+async function upgradeBusiness(playerBusinessId,button){
+ if(button.disabled)return;
+ button.disabled=true;button.dataset.originalText=button.textContent;button.textContent="UPGRADING…";
+ showMessage("businessMessage","Processing business upgrade…");
+ try{
+  const {data,error}=await supabaseClient.rpc("upgrade_my_business",{p_player_business_id:Number(playerBusinessId)});
+  if(error){showMessage("businessMessage","Upgrade failed: "+(error.message||"The server rejected the request."));return;}
+  showMessage("businessMessage",String(data||"Business upgraded."));
+  await Promise.all([refreshBalance(),loadMyBusinesses()]);
+ }catch(err){showMessage("businessMessage","Upgrade failed: "+(err?.message||String(err)));}
+ finally{button.disabled=false;button.textContent=button.dataset.originalText||"UPGRADE BUSINESS (R50,000)";delete button.dataset.originalText;}
 }
 async function manageBusiness(playerBusinessId,action,button){
  if(button.disabled)return;
