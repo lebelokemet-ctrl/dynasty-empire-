@@ -235,11 +235,18 @@ button:disabled{opacity:.55}
    <p class="small">You can add up to 19 other players to a group.</p>
    <p id="chatGroupMessage" class="message" aria-live="polite"></p>
   </div>
+  <div class="chat-panel" style="margin-top:12px">
+   <div class="row" style="align-items:center;justify-content:space-between">
+    <h4 style="margin:4px 0">Group invitations</h4>
+    <button type="button" class="secondary" style="width:auto;margin:0;padding:7px 10px" onclick="loadChatInvites()">CHECK INVITES</button>
+   </div>
+   <div id="chatInvites"><p class="small">No invitations loaded yet.</p></div>
+  </div>
   <div class="messenger-layout">
    <div class="chat-panel">
     <div class="row" style="align-items:center;justify-content:space-between">
      <h4 style="margin:4px 0">Your chats</h4>
-     <button type="button" class="secondary" style="width:auto;margin:0;padding:7px 10px" onclick="loadChatList()">REFRESH</button>
+     <button type="button" class="secondary" style="width:auto;margin:0;padding:7px 10px" onclick="Promise.all([loadChatList(),loadChatInvites()])">REFRESH</button>
     </div>
     <div id="chatList" class="chat-list"><p class="small">Loading your chats…</p></div>
    </div>
@@ -924,7 +931,39 @@ async function initPlayerMessenger(userId){
    else loadChatList();
   })
   .subscribe();
- await loadChatList();
+ await Promise.all([loadChatList(),loadChatInvites()]);
+}
+
+async function loadChatInvites(){
+ const area=document.getElementById("chatInvites");
+ if(!area || !chatCurrentUserId)return;
+ area.textContent="Checking invitations…";
+ const {data,error}=await supabaseClient.rpc("list_my_chat_invites");
+ if(error){area.textContent="Could not load invitations: "+error.message;return;}
+ area.innerHTML="";
+ if(!data?.length){area.textContent="No pending group invitations.";return;}
+ data.forEach(invite=>{
+  const card=document.createElement("div");card.className="office-notification";
+  const title=document.createElement("strong");title.textContent=invite.conversation_name||"Group chat";
+  const details=document.createElement("p");details.className="small";details.textContent="Invited by @"+(invite.inviter_username||"Player");
+  const actions=document.createElement("div");actions.className="row";
+  const accept=document.createElement("button");accept.type="button";accept.textContent="ACCEPT";
+  accept.addEventListener("click",()=>respondToChatInvite(invite.conversation_id,true));
+  const decline=document.createElement("button");decline.type="button";decline.className="secondary";decline.textContent="DECLINE";
+  decline.addEventListener("click",()=>respondToChatInvite(invite.conversation_id,false));
+  actions.append(accept,decline);card.append(title,details,actions);area.appendChild(card);
+ });
+}
+
+async function respondToChatInvite(conversationId,accept){
+ const {error}=await supabaseClient.rpc("respond_group_invite",{p_conversation_id:conversationId,p_accept:accept});
+ if(error){showMessage("chatGroupMessage",error.message);return;}
+ showMessage("chatGroupMessage",accept?"You joined the group.":"Invitation declined.");
+ await Promise.all([loadChatInvites(),loadChatList()]);
+ if(accept){
+  const chat=chatRows.find(row=>row.conversation_id===conversationId);
+  if(chat)await openPlayerChat(chat);
+ }
 }
 
 async function loadChatList(){
@@ -980,7 +1019,7 @@ async function createPlayerGroup(){
   const {data,error}=await supabaseClient.rpc("create_group_chat",{p_group_name:name,p_usernames:usernames});
   if(error)throw error;
   nameInput.value="";usersInput.value="";
-  showMessage("chatGroupMessage","Group chat created.");
+  showMessage("chatGroupMessage","Group created. Invitations sent; players must accept before joining.");
   await loadChatList();
   const chat=chatRows.find(row=>row.conversation_id===data);
   if(chat)await openPlayerChat(chat);
