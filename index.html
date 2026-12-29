@@ -33,6 +33,18 @@ button:disabled{opacity:.55}
 .home-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
 .home-actions button{margin:0;background:#242832;color:#fff;border:1px solid #444;border-radius:16px}
 @media(max-width:430px){body{padding-left:14px;padding-right:14px;padding-bottom:156px}.bottom-nav{gap:5px;padding:7px}.nav-button{font-size:11px;min-height:50px}.nav-button .nav-icon{font-size:19px}.card{padding:18px}}
+/* Owned-business management: keep the rename control below the business details. */
+.owned-business-card{display:block;min-width:0;padding:16px 0}
+.owned-business-card>div:first-child{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-width:0}
+.owned-business-card>div:first-child strong{min-width:0;overflow-wrap:anywhere}
+.owned-business-card .business-rename{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;width:100%;margin:14px 0 10px;padding:12px}
+.owned-business-card .business-rename label{grid-column:auto;line-height:1.4}
+.owned-business-card .business-rename input{width:100%;min-width:0;margin:0;padding:14px;font-size:16px}
+.owned-business-card .business-rename button{display:block;width:100%;min-width:0;margin:0;padding:14px}
+.owned-business-card .business-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;margin-top:8px}
+.owned-business-card .business-actions button{width:100%;min-width:0;margin:0;padding:12px 8px;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:380px){.owned-business-card .business-actions{grid-template-columns:1fr}}
+
 
 .business-market-shortcut{display:flex;align-items:center;gap:12px;text-align:left;background:#20242d;color:#fff;border:1px solid #514832;border-radius:14px;padding:13px 15px;margin:12px 0 18px}
 .business-market-shortcut .shortcut-icon{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:12px;background:#3b3324;color:#e3c47e;font-size:23px}
@@ -430,7 +442,7 @@ async function loadLoans(){
  if(!data?.length){area.innerHTML='<p class="small">You have no loans.</p>';return;}
  area.innerHTML="";
  data.forEach(loan=>{
-  const row=document.createElement("div");row.className="transaction";
+  const row=document.createElement("div");row.className="transaction owned-business-card";
   const details=document.createElement("div");
   const title=document.createElement("strong");title.textContent="Loan "+money(loan.original_amount);
   const info=document.createElement("div");info.className="small";
