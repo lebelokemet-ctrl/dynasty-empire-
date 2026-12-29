@@ -218,7 +218,7 @@ button:disabled{opacity:.55}
   <div class="home-actions">
    <button type="button" onclick="showPage('bank')">BANK & TRANSFERS</button><button type="button" onclick="showPage('market')">EXPLORE MARKET</button>
    <button type="button" onclick="showPage('portfolio')">MY PORTFOLIO</button><button type="button" onclick="showPage('empire')">MY EMPIRE</button>
-   <button type="button" onclick="showPage('help')">HELP CENTRE & PAYMENT GUIDE</button><button type="button" id="homeMessengerButton" onclick="showPage('messenger')">DYNASTY MESSENGER <span id="homeMessengerUnread" class="home-messenger-badge hidden">0</span></button>
+   <button type="button" id="homeMessengerButton" onclick="showPage('messenger')">DYNASTY MESSENGER <span id="homeMessengerUnread" class="home-messenger-badge hidden">0</span></button>
   </div>
  </section>
  <div class="card page-section" data-page="home" style="margin-top:14px">
@@ -412,7 +412,7 @@ button:disabled{opacity:.55}
 <script>
 
 function showPage(page, options={}){
- const validPages=new Set(["home","bank","market","real-estate","portfolio","businesses","business-market","empire","players","messenger","settings","help"]);
+ const validPages=new Set(["home","bank","market","real-estate","portfolio","businesses","business-market","empire","players","messenger","settings"]);
  if(!validPages.has(page)) page="home";
  document.querySelectorAll("#game [data-page]").forEach(section=>{
   section.classList.toggle("page-active",section.dataset.page===page);
