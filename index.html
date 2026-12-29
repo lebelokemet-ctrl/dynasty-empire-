@@ -416,6 +416,11 @@ button:disabled{opacity:.55}
 </main>
 
 <script>
+window.addEventListener("error",function(event){
+ const box=document.getElementById("authMessage");
+ if(box) box.textContent="Startup error: "+(event.message||"Unknown JavaScript error")+" (line "+(event.lineno||"?")+")";
+});
+window.signIn = signIn;
 
 function showPage(page, options={}){
  const validPages=new Set(["home","bank","market","real-estate","portfolio","businesses","business-market","empire","players","messenger","settings"]);
@@ -441,7 +446,7 @@ window.addEventListener("popstate",()=>{
  showPage(page||"home",{fromHistory:true});
 });
 const initialPage=window.location.hash.slice(1);
-if(initialPage) showPage(initialPage,{fromHistory:true});
+if(initialPage){try{showPage(initialPage,{fromHistory:true});}catch(startupError){console.error("Initial page startup failed",startupError);}}
 
 const SUPABASE_URL = "https://paxupgituolmfxsqudqc.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_WgbVYvbfBdYa--Wd3kWFiQ_5r1lkyYm";
