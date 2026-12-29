@@ -566,22 +566,29 @@ async function purchaseCar(carId,button){
 }
 
 
+const BUSINESS_PHOTOS={
+ "Dynasty Taxi Group":"https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=85",
+ "City Ride Services":"https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1200&q=85",
+ "Fast Food Franchise":"https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=85",
+ "Shopping Centre":"https://images.unsplash.com/photo-1519567241046-7f570eee3ce6?auto=format&fit=crop&w=1200&q=85",
+ "Fuel Station":"https://images.unsplash.com/photo-1545262810-77515befe149?auto=format&fit=crop&w=1200&q=85",
+ "Logistics Company":"https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1200&q=85",
+ "Luxury Hotel":"https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=85",
+ "Oil Corporation":"https://images.unsplash.com/photo-1516937941344-00b4e0337589?auto=format&fit=crop&w=1200&q=85",
+ "Cargo Industries":"https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=1200&q=85",
+ "6060 Delivery":"https://images.unsplash.com/photo-1616432043562-3671ea2e5242?auto=format&fit=crop&w=1200&q=85"
+};
+
 async function loadBusinessMarketplace(){
  const list=document.getElementById("businessList");
  const {data,error}=await supabaseClient.from("business_inventory").select("id,name,business_type,location,purchase_price,income_per_hour").order("purchase_price",{ascending:true});
  if(error){list.textContent="Could not load businesses: "+error.message;return;}
  if(!data?.length){list.textContent="No businesses are available yet.";return;}
  list.innerHTML="";
- const photos={
-  "Transport":"https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=900&q=80",
-  "Restaurant":"https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=900&q=80",
-  "Retail":"https://images.unsplash.com/photo-1519567241046-7f570eee3ce6?auto=format&fit=crop&w=900&q=80",
-  "Energy":"https://images.unsplash.com/photo-1516937941344-00b4e0337589?auto=format&fit=crop&w=900&q=80",
-  "Hospitality":"https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=80"
- };
+
  data.forEach(business=>{
   const item=document.createElement("article");item.className="business-card";
-  const img=document.createElement("img");img.className="business-photo";img.src=photos[business.business_type]||photos["Retail"];img.alt=business.name;img.loading="lazy";img.onerror=()=>{img.style.display="none";};
+  const img=document.createElement("img");img.className="business-photo";img.src=BUSINESS_PHOTOS[business.name]||BUSINESS_PHOTOS["Shopping Centre"];img.alt=business.name;img.loading="lazy";img.onerror=()=>{img.style.display="none";};
   const name=document.createElement("h4");name.textContent=business.name;
   const meta=document.createElement("div");meta.className="business-meta";meta.textContent=business.business_type+" • "+business.location;
   const price=document.createElement("div");price.className="business-price";price.textContent=money(business.purchase_price);
@@ -610,7 +617,7 @@ async function loadMyBusinesses(){
   const business=entry.business_inventory||{};
   const row=document.createElement("article");row.className="owned-business-card";
   const photo=document.createElement("img");photo.className="owned-business-photo";
-  photo.src=ownedPhotos[business.name]||ownedPhotos[business.business_type]||ownedPhotos["Retail"];
+  photo.src=BUSINESS_PHOTOS[business.name]||BUSINESS_PHOTOS["Shopping Centre"];
   photo.alt=(business.name||"Owned business")+" photo";photo.loading="lazy";photo.onerror=()=>{photo.style.display="none";};
   const heading=document.createElement("div");heading.className="owned-business-heading";
   const details=document.createElement("div");details.className="owned-business-details";
