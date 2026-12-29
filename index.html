@@ -146,6 +146,15 @@ button:disabled{opacity:.55}
 .owned-business-card .business-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;width:auto;margin:12px 16px 16px}
 .owned-business-card .business-actions button{width:100%;min-width:0;margin:0;padding:12px 10px;white-space:normal;overflow-wrap:anywhere}
 @media(min-width:600px){.owned-business-card .business-actions{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Loan cards: readable vertical layout on narrow mobile screens. */
+#loanList{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:14px}
+.loan-card{display:flex;flex-direction:column;align-items:stretch;gap:12px;width:100%;min-width:0;padding:16px;background:#171a21;border:1px solid #665638;border-radius:15px;overflow:hidden}
+.loan-card .loan-details{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
+.loan-card .loan-title{display:block;color:#f0d18b;font-size:19px;line-height:1.3;overflow-wrap:anywhere}
+.loan-card .loan-detail-line{display:block;color:#c4c6cc;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.loan-card .loan-status{display:inline-block;width:max-content;max-width:100%;padding:5px 10px;border-radius:20px;background:#292d37;color:#f0d18b;font-size:12px;font-weight:bold}
+.loan-card button{display:block;width:100%;max-width:none!important;margin:0;padding:14px;white-space:normal;line-height:1.35}
 </style>
 </head>
 <body>
@@ -251,6 +260,7 @@ button:disabled{opacity:.55}
   <div class="business-shortcut-grid">
    <button type="button" class="business-market-shortcut" onclick="document.getElementById('myBusinesses').scrollIntoView({behavior:'smooth',block:'start'})"><span class="shortcut-icon">▰</span><span><strong>My Businesses</strong><small>View and manage businesses you own</small></span><span class="shortcut-arrow">›</span></button>
    <button type="button" class="business-market-shortcut" onclick="showPage('business-market')"><span class="shortcut-icon">▦</span><span><strong>Business Market</strong><small>Open the business marketplace</small></span><span class="shortcut-arrow">›</span></button>
+   <button type="button" class="business-market-shortcut" onclick="showPage('market')"><span class="shortcut-icon">⌂</span><span><strong>Real Estate</strong><small>Explore properties and mansions</small></span><span class="shortcut-arrow">›</span></button>
   </div>
   <div id="myBusinesses"><p class="small">Loading your businesses…</p></div>
   <div id="businessMessage" class="message" aria-live="polite"></div>
@@ -474,16 +484,17 @@ async function loadLoans(){
  if(!data?.length){area.innerHTML='<p class="small">You have no loans.</p>';return;}
  area.innerHTML="";
  data.forEach(loan=>{
-  const row=document.createElement("div");row.className="transaction owned-business-card";
-  const details=document.createElement("div");
-  const title=document.createElement("strong");title.textContent="Loan "+money(loan.original_amount);
-  const info=document.createElement("div");info.className="small";
-  info.textContent="Outstanding: "+money(loan.remaining_amount)+" • "+loan.interest_rate+"% interest • Due: "+new Date(loan.repayment_due_at).toLocaleString();
-  const agreement=document.createElement("div");agreement.className="small";agreement.textContent=loan.agreement_type==="asset_recovery"?"Agreement: Asset recovery • Principal remaining: "+money(loan.principal_remaining):loan.agreement_type==="legacy"?"Agreement: Existing loan • Original terms retained":"Agreement: Penalty • Late fee: "+money(loan.late_fee_amount||0);
-  const status=document.createElement("div");status.className="small";status.textContent="Status: "+(loan.status==="overdue"?"OVERDUE":loan.status);
-  details.append(title,info,agreement,status);row.appendChild(details);
+  const row=document.createElement("article");row.className="loan-card";
+  const details=document.createElement("div");details.className="loan-details";
+  const title=document.createElement("strong");title.className="loan-title";title.textContent="Loan amount: "+money(loan.original_amount);
+  const info=document.createElement("div");info.className="loan-detail-line";info.textContent="Outstanding balance: "+money(loan.remaining_amount);
+  const rate=document.createElement("div");rate.className="loan-detail-line";rate.textContent="Interest rate: "+loan.interest_rate+"%";
+  const due=document.createElement("div");due.className="loan-detail-line";due.textContent="Due: "+new Date(loan.repayment_due_at).toLocaleString();
+  const agreement=document.createElement("div");agreement.className="loan-detail-line";agreement.textContent=loan.agreement_type==="asset_recovery"?"Agreement: Asset recovery • Principal remaining: "+money(loan.principal_remaining):loan.agreement_type==="legacy"?"Agreement: Existing loan • Original terms retained":"Agreement: Penalty • Late fee: "+money(loan.late_fee_amount||0);
+  const status=document.createElement("span");status.className="loan-status";status.textContent=loan.status==="overdue"?"OVERDUE":String(loan.status||"").toUpperCase();
+  details.append(title,info,rate,due,agreement,status);row.appendChild(details);
   if(loan.status==="active"||loan.status==="overdue"){
-   const btn=document.createElement("button");btn.type="button";btn.textContent="REPAY OUTSTANDING BALANCE";btn.style.maxWidth="190px";btn.addEventListener("click",()=>repayLoan(loan.id,loan.remaining_amount,btn));row.appendChild(btn);
+   const btn=document.createElement("button");btn.type="button";btn.textContent="REPAY OUTSTANDING BALANCE";btn.addEventListener("click",()=>repayLoan(loan.id,loan.remaining_amount,btn));row.appendChild(btn);
   }
   area.appendChild(row);
  });
