@@ -244,7 +244,7 @@ button:disabled{opacity:.55}
   </div>
   <div class="ceo-panel">
    <h4>CEO proposals and decision approval centre</h4>
-   <p class="note">Generate recommendations from verified company records. These are transparent rule-based proposals for now, not AI-generated reasoning. Approving a proposal records your decision only; it does not spend money or execute an action.</p>
+   <p class="note">Generate recommendations from verified company records. These are transparent rule-based proposals for now, not AI-generated reasoning. Approval does not execute a business change. For supported proposals, you can separately create and track a management task.</p>
    <button id="generateCeoProposalsBtn" type="button" onclick="generateCeoProposals()">ASK CEO TO REVIEW COMPANY AND PROPOSE ACTIONS</button>
    <p id="ceoProposalStatus" class="message" aria-live="polite"></p>
    <div id="ceoApprovalList"><p class="small">Choose a company to view requests.</p></div>
@@ -1223,6 +1223,14 @@ async function executeApprovedCeoProposal(requestId,button){
  button.disabled=false;
 }
 
+async function updateCeoManagementTask(taskId,status,button){
+ button.disabled=true;
+ const {data,error}=await supabaseClient.rpc("update_company_management_task_status",{p_task_id:taskId,p_status:status});
+ if(error)showMessage("ceoProposalStatus","Could not update task: "+error.message);
+ else{showMessage("ceoProposalStatus","Management task status updated to "+status.replaceAll("_"," ")+".");await loadCeoManagementTasks();}
+ button.disabled=false;
+}
+
 async function loadCeoManagementTasks(){
  const area=document.getElementById("ceoManagementTasks");
  if(!area)return;
@@ -1240,7 +1248,14 @@ async function loadCeoManagementTasks(){
   meta.textContent=task.task_type.replaceAll("_"," ")+" • "+String(task.priority).toUpperCase()+" • "+String(task.status).replaceAll("_"," ").toUpperCase();
   const description=document.createElement("p");description.className="note";description.textContent=task.description;
   const date=document.createElement("div");date.className="small";date.textContent="Created "+new Date(task.created_at).toLocaleString();
-  item.append(title,meta,description,date);area.appendChild(item);
+  const controls=document.createElement("div");controls.className="row";
+  const statusSelect=document.createElement("select");statusSelect.style.flex="1";statusSelect.style.minWidth="0";statusSelect.style.padding="11px";statusSelect.style.marginTop="10px";statusSelect.style.background="#171a21";statusSelect.style.border="1px solid #444";statusSelect.style.borderRadius="9px";statusSelect.style.color="#fff";
+  [["open","Open"],["in_progress","In progress"],["completed","Completed"],["cancelled","Cancelled"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;statusSelect.appendChild(option);});
+  statusSelect.value=task.status;
+  const save=document.createElement("button");save.type="button";save.className="secondary";save.style.flex="1";save.textContent="UPDATE TASK";
+  save.addEventListener("click",()=>updateCeoManagementTask(task.id,statusSelect.value,save));
+  controls.append(statusSelect,save);
+  item.append(title,meta,description,date,controls);area.appendChild(item);
  });
 }
 
