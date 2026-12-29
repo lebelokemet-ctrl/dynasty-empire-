@@ -350,6 +350,7 @@ function showPage(page){
   if(active) button.setAttribute("aria-current","page");
   else button.removeAttribute("aria-current");
  });
+ if(page==="ceo") showOfficePage("home");
  window.scrollTo({top:0,behavior:"smooth"});
 }
 
@@ -892,7 +893,7 @@ async function loadCeoBriefing(){
 function showOfficePage(page){
  const home=document.getElementById("ceoOfficeHome");
  if(home)home.style.display=page==="home"?"block":"none";
- document.querySelectorAll("#ceo .office-subpage").forEach(section=>{
+ document.querySelectorAll(".office-subpage").forEach(section=>{
   section.classList.toggle("active",section.id==="officePage"+page.charAt(0).toUpperCase()+page.slice(1));
  });
  window.scrollTo({top:0,behavior:"smooth"});
