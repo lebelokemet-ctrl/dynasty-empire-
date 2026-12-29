@@ -427,7 +427,42 @@ const dynastyHelpArticles=[
 {keys:["sell shares","selling shares","share listing","sell my ownership"],title:"How do I sell shares?",body:"A shareholder can list shares they own for sale in the Company Empire marketplace. You choose the percentage and asking price per 1%. A buyer must purchase the listing for the sale to complete.",steps:["Only shares you own and have not already listed can be offered for sale.","Share sales are separate from dividends.","When a buyer purchases your listed shares, the buyer pays you the agreed virtual price and ownership moves to the buyer."]}
 ];
 function helpCard(article){const card=document.createElement("article");card.className="help-answer";const h=document.createElement("h4");h.textContent=article.title;card.appendChild(h);const p=document.createElement("p");p.textContent=article.body;card.appendChild(p);if(article.steps){const ul=document.createElement("ul");article.steps.forEach(step=>{const li=document.createElement("li");li.textContent=step;ul.appendChild(li);});card.appendChild(ul);}return card;}
-function searchHelp(){const input=document.getElementById("helpSearchInput"),area=document.getElementById("helpResults");if(!input||!area)return;const query=input.value.trim().toLowerCase();area.innerHTML="";if(!query){area.textContent="Choose a question or start typing above.";return;}const words=query.split(/[^a-z0-9%]+/).filter(word=>word.length>2);const ranked=dynastyHelpArticles.map(article=>({article,score:article.keys.reduce((n,key)=>n+(query.includes(key)?5:0),0)+words.reduce((n,word)=>n+((article.title+" "+article.body+" "+article.steps.join(" ")).toLowerCase().includes(word)?1:0),0)})).filter(item=>item.score>0).sort((a,b)=>b.score-a.score).slice(0,4);if(!ranked.length){const card=document.createElement("div");card.className="help-answer";const h=document.createElement("h4");h.textContent="No exact answer found yet";const p=document.createElement("p");p.textContent="Try words such as dividends, payment time, shares, ownership percentage, treasury or selling shares.";card.append(h,p);area.appendChild(card);return;}ranked.forEach(item=>area.appendChild(helpCard(item.article)));}
+function searchHelp(){
+ const input=document.getElementById("helpSearchInput"),area=document.getElementById("helpResults");
+ if(!input||!area)return;
+ const query=input.value.trim().toLowerCase().replace(/[’']/g,"").replace(/[^a-z0-9% ]/g," ").replace(/\s+/g," ");
+ area.innerHTML="";
+ if(!query){area.textContent="Type a question to get a clear answer.";return;}
+ const intents=[
+  {terms:["when do i get paid","when will i get paid","when is my next payment","next payment","payment time","how long until payment","minutes until payment","hours until payment","countdown","when dividend"],key:"when do i get paid"},
+  {terms:["how much will i earn","how much can i earn","how much do i get","how much money from shares","shareholder earnings","my share income","profit from shares","what will i receive"],key:"how much will i earn"},
+  {terms:["how do dividends work","what are dividends","explain dividends","how to use dividends","distribute profit","shareholder distribution"],key:"dividend"},
+  {terms:["dividend rate","set dividend","change dividend","percentage paid out"],key:"automatic dividend rate"},
+  {terms:["company treasury","treasury balance","company money"],key:"company treasury"},
+  {terms:["how many shares","ownership percentage","what percent do i own","share percentage"],key:"buy shares"},
+  {terms:["how do i sell shares","sell my shares","share listing"],key:"sell shares"}
+ ];
+ let chosen=null,best=0;
+ for(const intent of intents){let score=0;for(const term of intent.terms){if(query===term)score=Math.max(score,100+term.length);else if(query.includes(term)||term.includes(query))score=Math.max(score,term.length+20);}if(score>best){best=score;chosen=intent;}}
+ const words=query.split(" ").filter(w=>w.length>2&&!["the","and","how","what","when","will","can","are","for","from","does","with","your","you","get","paid"].includes(w));
+ if(!chosen){
+  const ranked=dynastyHelpArticles.map(article=>({article,score:article.keys.reduce((n,key)=>n+(query.includes(key)?8:0),0)+words.reduce((n,word)=>n+((article.title+" "+article.body+" "+article.steps.join(" ")).toLowerCase().includes(word)?1:0),0)})).sort((a,b)=>b.score-a.score);
+  if(ranked[0]?.score>0)chosen={key:ranked[0].article.keys[0]};
+ }
+ let article=dynastyHelpArticles.find(item=>item.keys.includes(chosen?.key));
+ if(!article){
+  const card=document.createElement("div");card.className="help-answer";
+  const h=document.createElement("h4");h.textContent="I couldn't match that question yet.";
+  const p=document.createElement("p");p.textContent="Try asking about dividends, your next payment, how much your shares could earn, your ownership percentage, the company treasury, or selling shares.";
+  card.append(h,p);area.appendChild(card);return;
+ }
+ const answer=helpCard(article);
+ const intro=document.createElement("p");intro.className="help-direct-answer";
+ const first=article.body.split(". ")[0];
+ intro.textContent=first.endsWith(".")?first:first+".";
+ answer.insertBefore(intro,answer.children[1]||null);
+ area.appendChild(answer);
+}
 function askHelp(question){const input=document.getElementById("helpSearchInput");if(input){input.value=question;searchHelp();}}
 async function loadHelpPersonalSnapshot(){const area=document.getElementById("helpPersonalSnapshot");if(!area)return;area.textContent="Loading your shareholdings and payment history…";try{const auth=await supabaseClient.auth.getUser();const user=auth.data?.user;if(auth.error||!user)throw new Error("Please sign in to view your personal payment summary.");const results=await Promise.all([supabaseClient.from("company_shareholders").select("company_id,shares").eq("user_id",user.id).gt("shares",0),supabaseClient.rpc("get_my_money_history")]);if(results[0].error)throw results[0].error;if(results[1].error)throw results[1].error;const holdings=results[0].data||[],payouts=(results[1].data||[]).filter(row=>row.direction==="dividend");area.innerHTML="";if(!holdings.length){const p=document.createElement("p");p.textContent="You do not currently hold shares in any company.";area.appendChild(p);}else{const ids=holdings.map(row=>row.company_id);const companies=await supabaseClient.from("player_companies").select("id,company_name,dividend_rate").in("id",ids);if(companies.error)throw companies.error;const map=new Map((companies.data||[]).map(row=>[String(row.id),row]));holdings.forEach(row=>{const company=map.get(String(row.company_id));const card=document.createElement("div");card.className="help-answer";const h=document.createElement("h4");h.textContent=company?.company_name||("Company #"+row.company_id);const p=document.createElement("p");p.textContent="Your current ownership: "+(Number(row.shares)/100).toFixed(2)+"%.";const rate=document.createElement("p");rate.textContent="Automatic dividend rate: "+(company?Number(company.dividend_rate??100).toFixed(2)+"% of recorded revenue":"Not available.");card.append(h,p,rate);area.appendChild(card);});}const total=payouts.reduce((n,row)=>n+Number(row.amount||0),0);const card=document.createElement("div");card.className="help-answer";const h=document.createElement("h4");h.textContent="Shareholder payments already received";const p=document.createElement("p");p.textContent="Total recorded shareholder dividends in your money history: "+money(total)+".";const latest=document.createElement("p");latest.textContent=payouts.length?"Most recent shareholder payment: "+new Date(payouts[0].created_at).toLocaleString()+", "+money(payouts[0].amount)+".":"No shareholder dividend payments are recorded in your money history yet.";const timing=document.createElement("p");timing.textContent="Next payment: no countdown is available because automatic payments depend on when company revenue is recorded, not a fixed timer.";card.append(h,p,latest,timing);area.appendChild(card);}catch(error){area.textContent="Could not load your payment summary: "+(error?.message||String(error));}}
 
