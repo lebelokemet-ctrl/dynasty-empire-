@@ -191,6 +191,12 @@ button:disabled{opacity:.55}
   </select>
   <div id="ceoProfilePanel" class="ceo-panel"><p class="small">Loading CEO profile…</p></div>
   <div class="ceo-panel">
+   <h4>Company management intelligence</h4>
+   <p class="note">A live, owner-only overview built from your company's actual game records. This is factual reporting, not an AI-generated CEO opinion.</p>
+   <div id="ceoManagementSnapshot"><p class="small">Loading company performance…</p></div>
+   <button type="button" class="secondary" onclick="loadCeoManagementSnapshot()">REFRESH COMPANY REPORT</button>
+  </div>
+  <div class="ceo-panel">
    <h4>CEO recruitment and interviews</h4>
    <p class="note">Review the candidates, read their interview summaries, negotiate a monthly salary and appoint the candidate who accepts your offer. Salaries are paid in game currency.</p>
    <div id="ceoCandidateList"><p class="small">Loading candidates…</p></div>
@@ -769,7 +775,47 @@ async function loadSelectedCeoCompany(){
  const select=document.getElementById("ceoCompanySelect");
  if(!select || !select.value)return;
  selectedCeoCompanyId=Number(select.value);
- await Promise.all([loadCeoProfile(),loadCeoChat(),loadCeoApprovals(),loadCeoCandidates(),loadDepartmentManagers(),loadDepartmentManagerCandidates(),loadDepartmentManagerChat()]);
+ await Promise.all([loadCeoProfile(),loadCeoManagementSnapshot(),loadCeoChat(),loadCeoApprovals(),loadCeoCandidates(),loadDepartmentManagers(),loadDepartmentManagerCandidates(),loadDepartmentManagerChat()]);
+}
+
+async function loadCeoManagementSnapshot(){
+ const area=document.getElementById("ceoManagementSnapshot");
+ if(!area||!selectedCeoCompanyId)return;
+ area.textContent="Loading verified company figures…";
+ const {data,error}=await supabaseClient.rpc("get_company_management_snapshot",{p_company_id:selectedCeoCompanyId});
+ if(error){area.textContent="Could not load company report: "+error.message;return;}
+ const rows=[
+  ["Company",data.company_name],
+  ["Treasury balance",money(data.treasury_balance)],
+  ["Dividend rate",Number(data.dividend_rate||0)+"%"],
+  ["Businesses owned by company",String(data.business_count)],
+  ["Combined hourly income potential",money(data.combined_hourly_income)+"/hour"],
+  ["Average business performance",data.average_business_performance===null?"Not available":Number(data.average_business_performance)+"%"],
+  ["Revenue — last 7 days",money(data.revenue_last_7_days)],
+  ["Revenue — last 30 days",money(data.revenue_last_30_days)],
+  ["Revenue — all time",money(data.revenue_all_time)],
+  ["Shareholders",String(data.shareholder_count)],
+  ["Department managers appointed",String(data.appointed_manager_count)+"/6"],
+  ["Pending owner approvals",String(data.pending_approval_count)]
+ ];
+ area.innerHTML="";
+ rows.forEach(([label,value])=>{
+  const line=document.createElement("div");line.className="business-meta";
+  const strong=document.createElement("strong");strong.textContent=label+": ";
+  const span=document.createElement("span");span.textContent=value??"—";
+  line.append(strong,span);area.appendChild(line);
+ });
+ if(Array.isArray(data.department_managers)&&data.department_managers.length){
+  const heading=document.createElement("h4");heading.textContent="Appointed department managers";area.appendChild(heading);
+  data.department_managers.forEach(manager=>{
+   const line=document.createElement("div");line.className="business-meta";
+   line.textContent=manager.department+": "+manager.manager_name+" • "+manager.years_experience+" years • "+money(manager.monthly_salary)+"/month";
+   area.appendChild(line);
+  });
+ }
+ const updated=document.createElement("p");updated.className="small";
+ updated.textContent="Report generated: "+new Date(data.generated_at).toLocaleString()+" • Hourly income is listed business earning potential, not a guarantee of collected revenue.";
+ area.appendChild(updated);
 }
 
 async function loadCeoProfile(){
