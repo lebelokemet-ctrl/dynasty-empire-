@@ -952,6 +952,23 @@ async function loadMyProperties(){
   line.append(name,price);area.appendChild(line);
  });
 }
+let propertyRentTimerStarted=false;
+function startPropertyRentTimer(){
+ if(propertyRentTimerStarted)return;
+ propertyRentTimerStarted=true;
+ window.setInterval(async()=>{
+  const {data:sessionData}=await supabaseClient.auth.getSession();
+  if(!sessionData?.session)return;
+  const {data,error}=await supabaseClient.rpc("collect_my_property_rent");
+  if(!error&&Number(data?.[0]?.total_collected||0)>0){
+   await refreshBalance();
+   const area=document.getElementById("myProperties");
+   if(area) await loadMyProperties();
+  }
+ },60000);
+}
+startPropertyRentTimer();
+
 async function purchaseProperty(propertyId,button){
  button.disabled=true;showMessage("propertyMessage","Processing property purchase…");
  const {data,error}=await supabaseClient.rpc("purchase_property",{p_property_id:propertyId});
