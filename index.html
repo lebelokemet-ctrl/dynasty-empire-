@@ -37,7 +37,19 @@ button:disabled{opacity:.55}
 .ceo-message{padding:11px 12px;border-radius:12px;margin:9px 0;background:#222630;overflow-wrap:anywhere}
 .ceo-message.owner{border:1px solid #665638;background:#29251c}
 .ceo-message .small{margin-top:5px}
-.ceo-chat-log{max-height:360px;overflow:auto;padding:5px;background:#101319;border:1px solid #343944;border-radius:12px;margin-top:12px}
+.ceo-chat-log{max-height:460px;min-height:180px;display:flex;flex-direction:column;gap:9px;overflow:auto;padding:14px;background:#101319;border:1px solid #343944;border-radius:16px;margin-top:12px}
+.ceo-message{max-width:86%;width:fit-content;padding:11px 14px;border-radius:16px 16px 16px 5px;margin:0;background:#222630;overflow-wrap:anywhere;line-height:1.45}
+.ceo-message.owner{align-self:flex-end;border:1px solid #665638;background:#3b3324;border-radius:16px 16px 5px 16px}
+.ceo-message .small{margin-top:6px;font-size:11px;color:#b7b7b7}
+.ceo-chat-composer{display:flex;align-items:flex-end;gap:8px;margin-top:10px}
+.ceo-chat-composer textarea{flex:1;min-width:0;margin-top:0!important;border-radius:18px!important}
+.ceo-chat-composer button{width:auto;min-width:76px;margin:0;border-radius:18px;padding:14px 16px}
+.business-market-shortcut{display:flex;align-items:center;gap:12px;text-align:left;background:#20242d;color:#fff;border:1px solid #514832;border-radius:14px;padding:13px 15px;margin:12px 0 18px}
+.business-market-shortcut .shortcut-icon{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:12px;background:#3b3324;color:#e3c47e;font-size:23px}
+.business-market-shortcut span:nth-child(2){display:flex;flex-direction:column;gap:4px;flex:1}
+.business-market-shortcut small{font-size:12px;color:#aaa;font-weight:normal}
+.business-market-shortcut .shortcut-arrow{font-size:25px;color:#d6b46a}
+.business-market-section{scroll-margin-top:18px;border-top:1px solid #343944;padding-top:12px;margin-top:24px}
 .ceo-approval{border-bottom:1px solid #343944;padding:12px 0}
 .ceo-approval:last-child{border-bottom:0}
 .ceo-status{display:inline-block;padding:5px 9px;border-radius:20px;background:#343944;color:#ddd;font-size:11px;margin-top:6px}
@@ -133,14 +145,16 @@ button:disabled{opacity:.55}
   <div id="garage"><p class="small">Loading your cars…</p></div>
  </div>
  <div class="section page-section" data-page="businesses">
-  <h3>Business Market</h3>
-  <p class="note">Buy businesses to build your empire. Owned businesses earn fictional income for every completed hour, including while you are offline.</p>
-  <p id="businessMessage" class="message" aria-live="polite"></p>
-  <div id="businessList" class="business-grid"><p class="small">Loading businesses…</p></div>
- </div>
- <div class="section page-section" data-page="businesses">
   <h3>My Businesses</h3>
+  <p class="note">Your businesses and their current hourly earnings.</p>
+  <button type="button" class="business-market-shortcut" onclick="document.getElementById('businessMarketSection').scrollIntoView({behavior:'smooth',block:'start'})"><span class="shortcut-icon">▦</span><span><strong>Business Market</strong><small>Browse businesses available to buy</small></span><span class="shortcut-arrow">›</span></button>
   <div id="myBusinesses"><p class="small">Loading your businesses…</p></div>
+  <div id="businessMessage" class="message" aria-live="polite"></div>
+  <div id="businessMarketSection" class="business-market-section">
+   <h3>Business Market</h3>
+   <p class="note">Browse businesses available for purchase.</p>
+   <div id="businessList" class="business-grid"><p class="small">Loading businesses…</p></div>
+  </div>
  </div>
  <div class="section page-section" data-page="empire">
   <h3>Company Empire — Shareholder Marketplace</h3>
@@ -183,13 +197,24 @@ button:disabled{opacity:.55}
  </div>
   <div class="section page-section" data-page="ceo">
   <h3>CEO Office</h3>
-  <p class="note">Your private management workspace. CEO appointments, natural AI conversations and live business proposals will be activated in later phases. Owner instructions and the secure approval record are being established first.</p>
+  <p class="note">Your private company conversation and management tools.</p>
   <button type="button" class="secondary" onclick="showPage('empire')">BACK TO COMPANY EMPIRE</button>
   <label class="small" for="ceoCompanySelect">Choose your company</label>
   <select id="ceoCompanySelect" style="width:100%;padding:14px;margin-top:10px;background:#171a21;border:1px solid #444;border-radius:9px;color:#fff;font-size:15px" onchange="loadSelectedCeoCompany()">
    <option value="">Loading your companies…</option>
   </select>
   <div id="ceoProfilePanel" class="ceo-panel"><p class="small">Loading CEO profile…</p></div>
+  <div class="ceo-panel">
+   <h4>CEO Chat</h4>
+   <p class="note">A private conversation with your appointed CEO. The CEO can advise and prepare proposals, but cannot execute company actions.</p>
+   <div id="ceoChatLog" class="ceo-chat-log" role="log" aria-live="polite"><p class="small">Choose a company to start your conversation.</p></div>
+   <div class="ceo-chat-composer">
+    <textarea id="ceoMessageInput" rows="2" maxlength="4000" placeholder="Message your CEO…" aria-label="Message your CEO"></textarea>
+    <button id="ceoSendBtn" type="button" onclick="sendCeoMessage()" aria-label="Send message">SEND</button>
+   </div>
+   <p id="ceoMessageStatus" class="message" aria-live="polite"></p>
+  </div>
+
   <div class="ceo-panel">
    <h4>Company management intelligence</h4>
    <p class="note">A live, owner-only overview built from your company's actual game records. This is factual reporting, not an AI-generated CEO opinion.</p>
@@ -233,14 +258,6 @@ button:disabled{opacity:.55}
    <div id="departmentManagerChat" class="ceo-chat-log"><p class="small">No department selected.</p></div>
    <textarea id="departmentManagerMessageInput" rows="3" maxlength="5000" placeholder="Write a message to this department manager…" style="width:100%;padding:14px;margin-top:12px;background:#171a21;border:1px solid #444;border-radius:9px;color:#fff;font-size:15px;resize:vertical"></textarea>
    <button id="departmentManagerSendBtn" type="button" onclick="sendDepartmentManagerMessage()">SEND MANAGER MESSAGE</button>
-  </div>
-  <div class="ceo-panel">
-   <h4>Private CEO conversation record</h4>
-   <p class="note">Speak privately with your appointed CEO. Replies use the CEO profile and stored company history. The CEO can advise and prepare proposals, but cannot execute company actions.</p>
-   <div id="ceoChatLog" class="ceo-chat-log"><p class="small">Choose a company to view its conversation.</p></div>
-   <textarea id="ceoMessageInput" rows="3" maxlength="5000" placeholder="Write an instruction or message for your CEO…" style="width:100%;padding:14px;margin-top:12px;background:#171a21;border:1px solid #444;border-radius:9px;color:#fff;font-size:15px;resize:vertical"></textarea>
-   <button id="ceoSendBtn" type="button" onclick="sendCeoMessage()">SEND TO CEO</button>
-   <p id="ceoMessageStatus" class="message" aria-live="polite"></p>
   </div>
   <div class="ceo-panel">
    <h4>CEO proposals and decision approval centre</h4>
@@ -1093,7 +1110,7 @@ async function loadDepartmentManagerChat(){
  area.innerHTML="";
  if(!data?.length){area.innerHTML='<p class="small">No messages yet for this department.</p>';return;}
  data.forEach(entry=>{
-  const bubble=document.createElement("div");bubble.className="ceo-message "+(entry.sender_role==="owner"?"owner":"");
+  const bubble=document.createElement("div");bubble.className="ceo-message "+(entry.sender_role==="owner"?"owner":"ceo");
   const sender=document.createElement("strong");sender.textContent=entry.sender_role==="owner"?"You":entry.sender_role==="manager"?"Manager":"System";
   const message=document.createElement("div");message.textContent=entry.message;
   const time=document.createElement("div");time.className="small";time.textContent=new Date(entry.created_at).toLocaleString();
