@@ -1028,7 +1028,7 @@ async function createPlayerGroup(){
 }
 
 async function openPlayerChat(chat){
- document.getElementById("messengerPage")?.classList.add("chat-open");
+ document.querySelector("#messengerPage .messenger-page")?.classList.add("chat-open");
  activeChatId=chat.conversation_id;
  activeChatType=chat.conversation_type;
  activeChatOtherUserId=chat.other_user_id||null;
@@ -1049,7 +1049,7 @@ async function openPlayerChat(chat){
  await Promise.all([loadChatMessages(activeChatId),loadChatList()]);
 }
 
-function showChatList(){document.getElementById("messengerPage")?.classList.remove("chat-open");}
+function showChatList(){document.querySelector("#messengerPage .messenger-page")?.classList.remove("chat-open");}
 
 async function loadChatMessages(conversationId){
  if(!conversationId||conversationId!==activeChatId)return;
