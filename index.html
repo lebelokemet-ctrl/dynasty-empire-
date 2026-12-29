@@ -705,8 +705,11 @@ async function loadPlayer(){
   await loadEarningsOverview(username);
  document.getElementById("newUsername").value=profileResult.data?.username || "";
  if(walletResult.error) document.getElementById("balance").textContent="Unavailable";
- else if(walletResult.data) document.getElementById("balance").textContent=money(walletResult.data.balance);
- else document.getElementById("balance").textContent="R0.00";
+ else {
+  liveBalanceBase=Number(walletResult.data?.balance||0);
+  liveBalanceBaseAt=Date.now();
+  renderLiveBalance();
+ }
  await Promise.all([loadSavings(),loadLoans(),loadCars(),loadGarage(),loadBusinessMarketplace(),loadMyBusinesses(),loadCompanyMarketplace(),loadShareListings(),loadProperties(),loadMyProperties(),loadMoneyHistory(),loadPlayerRankings()]);
  startLiveBalanceTicker();
  await initPlayerMessenger(user.id);
