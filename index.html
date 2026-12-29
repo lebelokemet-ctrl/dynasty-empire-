@@ -100,7 +100,13 @@ button:disabled{opacity:.55}
  </div>
  <div class="section page-section" data-page="bank">
   <h3>Dynasty Bank — Loans</h3>
-  <p class="note">You can have multiple active loans. Each loan has 5% interest, its own five-day repayment deadline, and a maximum of R5,000,000.</p>
+  <p class="note">You can have multiple active loans. New loans carry 4% interest, have a five-day repayment deadline, and a maximum of R5,000,000 per loan. Choose your overdue agreement before applying.</p>
+  <label class="small" for="loanAgreement">Overdue-loan agreement</label>
+  <select id="loanAgreement" style="width:100%;padding:15px;margin-top:12px;background:#171a21;border:1px solid #444;border-radius:9px;color:#fff;font-size:15px">
+   <option value="penalty">Penalty agreement — 5% one-time late fee and new-loan restriction</option>
+   <option value="asset_recovery">Asset recovery — eligible cars and properties may be taken to cover unpaid principal</option>
+  </select>
+  <p class="note">Asset recovery uses the listed purchase value of eligible cars and properties. It stops when the original principal is covered; unpaid interest remains due. If no suitable assets are available, the balance remains overdue.</p>
   <input id="loanAmount" type="number" min="10000" max="5000000" step="1000" placeholder="Loan amount (R10,000–R5,000,000)">
   <button id="loanApplyBtn" onclick="requestLoan()">APPLY FOR LOAN</button>
   <p id="loanMessage" class="message" aria-live="polite"></p>
@@ -290,7 +296,9 @@ async function loadPlayer(){
 }
 async function loadLoans(){
  const area=document.getElementById("loanList");
- const {data,error}=await supabaseClient.from("player_loans").select("id,original_amount,remaining_amount,interest_rate,repayment_due_at,status,created_at").order("created_at",{ascending:false});
+ const {error:processError}=await supabaseClient.rpc("process_overdue_game_loans");
+ if(processError){area.textContent="Could not process overdue agreements: "+processError.message;return;}
+ const {data,error}=await supabaseClient.from("player_loans").select("id,original_amount,remaining_amount,interest_rate,repayment_due_at,status,created_at,agreement_type,late_fee_amount,principal_remaining").order("created_at",{ascending:false});
  if(error){area.textContent="Could not load loans: "+error.message;return;}
  if(!data?.length){area.innerHTML='<p class="small">You have no loans.</p>';return;}
  area.innerHTML="";
@@ -300,8 +308,9 @@ async function loadLoans(){
   const title=document.createElement("strong");title.textContent="Loan "+money(loan.original_amount);
   const info=document.createElement("div");info.className="small";
   info.textContent="Outstanding: "+money(loan.remaining_amount)+" • "+loan.interest_rate+"% interest • Due: "+new Date(loan.repayment_due_at).toLocaleString();
-  const status=document.createElement("div");status.className="small";status.textContent="Status: "+loan.status;
-  details.append(title,info,status);row.appendChild(details);
+  const agreement=document.createElement("div");agreement.className="small";agreement.textContent=loan.agreement_type==="asset_recovery"?"Agreement: Asset recovery • Principal remaining: "+money(loan.principal_remaining):"Agreement: Penalty • Late fee: "+money(loan.late_fee_amount||0);
+  const status=document.createElement("div");status.className="small";status.textContent="Status: "+(loan.status==="overdue"?"OVERDUE":loan.status);
+  details.append(title,info,agreement,status);row.appendChild(details);
   if(loan.status==="active"){
    const btn=document.createElement("button");btn.type="button";btn.textContent="REPAY FULL BALANCE";btn.style.maxWidth="190px";btn.addEventListener("click",()=>repayLoan(loan.id,loan.remaining_amount,btn));row.appendChild(btn);
   }
@@ -314,7 +323,8 @@ async function requestLoan(){
  const btn=document.getElementById("loanApplyBtn");
  if(!Number.isSafeInteger(amount)||amount<10000||amount>5000000){showMessage("loanMessage","Enter an amount from R10,000 to R5,000,000.");return;}
  btn.disabled=true;showMessage("loanMessage","Submitting loan application…");
- const {data,error}=await supabaseClient.rpc("request_game_loan",{p_amount:amount});
+ const agreementType=document.getElementById("loanAgreement").value;
+ const {data,error}=await supabaseClient.rpc("request_game_loan",{p_amount:amount,p_agreement_type:agreementType});
  if(error)showMessage("loanMessage",error.message);
  else{showMessage("loanMessage",data||"Loan application completed.");input.value="";}
  await Promise.all([refreshBalance(),loadLoans()]);
