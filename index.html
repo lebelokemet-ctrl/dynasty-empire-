@@ -197,6 +197,12 @@ button:disabled{opacity:.55}
    <button type="button" class="secondary" onclick="loadCeoManagementSnapshot()">REFRESH COMPANY REPORT</button>
   </div>
   <div class="ceo-panel">
+   <h4>CEO briefing and management priorities</h4>
+   <p class="note">A structured briefing built from verified company records, current leadership, saved conversations and approval history. Findings are rule-based, not invented AI opinions.</p>
+   <div id="ceoBriefingPanel"><p class="small">Preparing management briefing…</p></div>
+   <button type="button" class="secondary" onclick="loadCeoBriefing()">REFRESH CEO BRIEFING</button>
+  </div>
+  <div class="ceo-panel">
    <h4>CEO recruitment and interviews</h4>
    <p class="note">Review the candidates, read their interview summaries, negotiate a monthly salary and appoint the candidate who accepts your offer. Salaries are paid in game currency.</p>
    <div id="ceoCandidateList"><p class="small">Loading candidates…</p></div>
@@ -775,7 +781,34 @@ async function loadSelectedCeoCompany(){
  const select=document.getElementById("ceoCompanySelect");
  if(!select || !select.value)return;
  selectedCeoCompanyId=Number(select.value);
- await Promise.all([loadCeoProfile(),loadCeoManagementSnapshot(),loadCeoChat(),loadCeoApprovals(),loadCeoCandidates(),loadDepartmentManagers(),loadDepartmentManagerCandidates(),loadDepartmentManagerChat()]);
+ await Promise.all([loadCeoProfile(),loadCeoManagementSnapshot(),loadCeoBriefing(),loadCeoChat(),loadCeoApprovals(),loadCeoCandidates(),loadDepartmentManagers(),loadDepartmentManagerCandidates(),loadDepartmentManagerChat()]);
+}
+
+async function loadCeoBriefing(){
+ const area=document.getElementById("ceoBriefingPanel");
+ if(!area||!selectedCeoCompanyId)return;
+ area.textContent="Building briefing from company records…";
+ const {data,error}=await supabaseClient.rpc("get_company_ceo_briefing",{p_company_id:selectedCeoCompanyId});
+ if(error){area.textContent="Could not prepare CEO briefing: "+error.message;return;}
+ area.innerHTML="";
+ const ceo=document.createElement("div");ceo.className="business-meta";
+ ceo.textContent=data.ceo?"CEO: "+data.ceo.name+" • "+data.ceo.personality+" • "+data.ceo.years_experience+" years’ experience":"CEO position: vacant";
+ area.appendChild(ceo);
+ const findings=data.management_findings||[];
+ const heading=document.createElement("h4");heading.textContent="Management priorities ("+findings.length+")";area.appendChild(heading);
+ if(!findings.length){const good=document.createElement("p");good.className="note";good.textContent="No predefined management gaps were detected by the current checks. This does not mean the company has no risks.";area.appendChild(good);}
+ findings.forEach(item=>{
+  const card=document.createElement("div");card.className="ceo-approval";
+  const title=document.createElement("strong");title.textContent=item.title+" • "+String(item.priority).toUpperCase();
+  const evidence=document.createElement("p");evidence.className="note";evidence.textContent="Evidence: "+item.evidence;
+  const suggestion=document.createElement("p");suggestion.className="small";suggestion.textContent="Suggested review: "+item.suggestion;
+  card.append(title,evidence,suggestion);area.appendChild(card);
+ });
+ const counts=document.createElement("div");counts.className="business-meta";
+ counts.textContent="Context available for future AI conversations: "+(data.recent_ceo_conversation||[]).length+" CEO messages • "+(data.recent_manager_conversations||[]).length+" manager messages • "+(data.recent_approval_history||[]).length+" approval records • "+(data.department_managers||[]).length+" appointed managers.";
+ area.appendChild(counts);
+ const notice=document.createElement("p");notice.className="small";notice.textContent=data.notice+" Generated "+new Date(data.generated_at).toLocaleString()+".";
+ area.appendChild(notice);
 }
 
 async function loadCeoManagementSnapshot(){
