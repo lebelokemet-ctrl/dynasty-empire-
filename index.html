@@ -908,7 +908,7 @@ async function createCompany(){
 
 async function loadProperties(){
  const list=document.getElementById("propertyList");
- const {data,error}=await supabaseClient.from("property_inventory").select("id,name,property_type,location,price,image_url").order("price",{ascending:true});
+ const {data,error}=await supabaseClient.from("property_inventory").select("id,name,property_type,location,price,image_url,rental_income_per_hour").order("price",{ascending:true});
  if(error){list.textContent="Could not load properties: "+error.message;return;}
  if(!data?.length){list.textContent="No properties are available yet.";return;}
  list.innerHTML="";
@@ -925,21 +925,30 @@ async function loadProperties(){
   const name=document.createElement("h4");name.textContent=property.name;
   const meta=document.createElement("div");meta.className="property-meta";meta.textContent=property.property_type+" • "+property.location;
   const price=document.createElement("div");price.className="property-price";price.textContent=money(property.price);
+  const rent=document.createElement("div");rent.className="property-meta";rent.textContent="Rental income: "+money(property.rental_income_per_hour)+" per hour";
+  const rentNote=document.createElement("div");rentNote.className="small";rentNote.textContent="Earns automatically while you own this property.";
   const btn=document.createElement("button");btn.textContent="BUY PROPERTY";btn.addEventListener("click",()=>purchaseProperty(property.id,btn));
-  item.append(img,name,meta,price,btn);list.appendChild(item);
+  item.append(img,name,meta,price,rent,rentNote,btn);list.appendChild(item);
  });
 }
 async function loadMyProperties(){
  const area=document.getElementById("myProperties");
- const {data,error}=await supabaseClient.from("player_properties").select("id,purchased_at,property_inventory(name,property_type,location,price)").order("purchased_at",{ascending:false});
+ const {data:rentData,error:rentError}=await supabaseClient.rpc("collect_my_property_rent");
+ if(rentError){area.textContent="Could not update rental income: "+rentError.message;return;}
+ if(Number(rentData?.[0]?.total_collected||0)>0){await refreshBalance();}
+ const {data,error}=await supabaseClient.from("player_properties").select("id,purchased_at,property_inventory(name,property_type,location,price,rental_income_per_hour)").order("purchased_at",{ascending:false});
  if(error){area.textContent="Could not load your properties: "+error.message;return;}
  if(!data?.length){area.innerHTML='<p class="small">You do not own any properties yet. Explore the marketplace above.</p>';return;}
  area.innerHTML="";
+ const totalHourly=data.reduce((sum,entry)=>sum+Number(entry.property_inventory?.rental_income_per_hour||0),0);
+ const summary=document.createElement("div");summary.className="property-price";summary.textContent="TOTAL RENTAL INCOME: "+money(totalHourly)+" per hour";
+ const note=document.createElement("p");note.className="small";note.textContent="Rent is credited to your wallet for every complete hour you own each property, including time spent offline.";
+ area.append(summary,note);
  data.forEach(entry=>{
   const property=entry.property_inventory;
   const line=document.createElement("div");line.className="transaction";
   const name=document.createElement("span");name.textContent=property?property.name+" — "+property.location:"Property";
-  const price=document.createElement("span");price.textContent=property?money(property.price):"Owned";
+  const price=document.createElement("span");price.textContent=property?money(property.rental_income_per_hour)+" / hour":"Owned";
   line.append(name,price);area.appendChild(line);
  });
 }
