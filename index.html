@@ -41,7 +41,7 @@ button:disabled{opacity:.55}
 .car h4{margin:0 0 7px;color:#f0d18b;font-size:17px}
 .car .price{font-size:20px;font-weight:bold;margin:12px 0}
 .car button{margin-top:4px}
-.property-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:14px}.property-card{background:#171a21;border:1px solid #665638;border-radius:14px;padding:16px;overflow:hidden}.property-photo{display:block;width:calc(100% + 32px);height:170px;object-fit:cover;margin:-16px -16px 16px;background:#242832}.property-card h4{margin:0 0 7px;color:#f0d18b;font-size:17px}.property-price{font-size:20px;font-weight:bold;margin:12px 0}.property-meta{color:#aaa;font-size:13px}.business-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:14px}.business-card{background:#171a21;border:1px solid #665638;border-radius:14px;padding:16px;overflow:hidden}.business-photo{display:block;width:calc(100% + 32px);height:160px;object-fit:cover;margin:-16px -16px 16px;background:#242832}.business-card h4{margin:0 0 7px;color:#f0d18b;font-size:17px}.business-price{font-size:20px;font-weight:bold;margin:10px 0}.business-meta{color:#aaa;font-size:13px;line-height:1.5}.business-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.business-actions button{font-size:12px;padding:8px 10px}
+.property-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:14px}.property-card{background:#171a21;border:1px solid #665638;border-radius:14px;padding:16px;overflow:hidden}.property-photo{display:block;width:calc(100% + 32px);height:170px;object-fit:cover;margin:-16px -16px 16px;background:#242832}.property-card h4{margin:0 0 7px;color:#f0d18b;font-size:17px}.property-price{font-size:20px;font-weight:bold;margin:12px 0}.property-meta{color:#aaa;font-size:13px}.business-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:14px}.business-card{background:#171a21;border:1px solid #665638;border-radius:14px;padding:16px;overflow:hidden}.business-photo{display:block;width:calc(100% + 32px);height:160px;object-fit:cover;margin:-16px -16px 16px;background:#242832}.business-card h4{margin:0 0 7px;color:#f0d18b;font-size:17px}.business-price{font-size:20px;font-weight:bold;margin:10px 0}.business-meta{color:#aaa;font-size:13px;line-height:1.5}.business-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.business-actions button{font-size:12px;padding:8px 10px}.wealth-card{background:#171a21;border:1px solid #665638;border-radius:14px;padding:15px;margin:10px 0}.wealth-total{font-size:25px;font-weight:bold;color:#d6b46a;margin:7px 0}.wealth-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.wealth-stat{background:#222630;padding:10px;border-radius:10px;min-width:0}.wealth-stat strong{display:block;margin-top:4px;overflow-wrap:anywhere}.rank-number{color:#d6b46a;font-weight:bold;margin-right:8px}
 </style>
 </head>
 <body>
@@ -85,6 +85,11 @@ button:disabled{opacity:.55}
   <input id="newUsername" maxlength="20" autocomplete="off" placeholder="Choose a username">
   <button id="saveUsernameBtn" type="button" onclick="changeUsername()">SAVE USERNAME</button>
   <p id="usernameMessage" class="message" aria-live="polite"></p>
+  <div class="section">
+    <h3>Dynasty Rankings</h3>
+    <p class="note">Players ranked by estimated net worth: wallet + assets + company equity − active loans.</p>
+    <div id="playerRankings"><p class="small">Loading rankings…</p></div>
+   </div>
   <div class="section">
    <h3>Find Players</h3>
    <p class="note">Search by username. Only public usernames are shown.</p>
@@ -282,7 +287,7 @@ async function loadPlayer(){
  if(walletResult.error) document.getElementById("balance").textContent="Unavailable";
  else if(walletResult.data) document.getElementById("balance").textContent=money(walletResult.data.balance);
  else document.getElementById("balance").textContent="R0.00";
- await Promise.all([loadLoans(),loadCars(),loadGarage(),loadBusinessMarketplace(),loadMyBusinesses(),loadCompanyMarketplace(),loadShareListings(),loadProperties(),loadMyProperties(),loadMoneyHistory()]);
+ await Promise.all([loadLoans(),loadCars(),loadGarage(),loadBusinessMarketplace(),loadMyBusinesses(),loadCompanyMarketplace(),loadShareListings(),loadProperties(),loadMyProperties(),loadMoneyHistory(),loadPlayerRankings()]);
 }
 async function loadLoans(){
  const area=document.getElementById("loanList");
@@ -713,27 +718,55 @@ async function changeUsername(){
  }finally{button.disabled=false;}
 }
 
+function renderPlayerWealth(player,area,rank){
+ const card=document.createElement("article");card.className="wealth-card";
+ const heading=document.createElement("h4");heading.textContent=(rank?("#"+rank+"  "):"")+"@"+player.username;
+ const total=document.createElement("div");total.className="wealth-total";total.textContent=money(player.net_worth);
+ const label=document.createElement("div");label.className="small";label.textContent="ESTIMATED NET WORTH";
+ card.append(heading,total,label);
+ const grid=document.createElement("div");grid.className="wealth-grid";
+ [["Wallet",player.wallet_balance],["Businesses",player.business_value],["Cars",player.cars_value],["Properties",player.properties_value],["Company equity",player.company_equity],["Active loans",-Number(player.outstanding_debt||0)]].forEach(([name,value])=>{
+  const stat=document.createElement("div");stat.className="wealth-stat";
+  const caption=document.createElement("div");caption.className="small";caption.textContent=name;
+  const amount=document.createElement("strong");amount.textContent=money(value);
+  stat.append(caption,amount);grid.appendChild(stat);
+ });
+ card.appendChild(grid);
+ const businessHeading=document.createElement("h5");businessHeading.textContent="Businesses owned";card.appendChild(businessHeading);
+ const businesses=Array.isArray(player.businesses)?player.businesses:[];
+ if(!businesses.length){const empty=document.createElement("p");empty.className="small";empty.textContent="No businesses owned.";card.appendChild(empty);}
+ else businesses.forEach(business=>{
+  const line=document.createElement("div");line.className="transaction";
+  const details=document.createElement("div");
+  const name=document.createElement("strong");name.textContent=business.name||"Business";
+  const info=document.createElement("div");info.className="small";info.textContent=(business.type||"Business")+" • "+(business.location||"");
+  details.append(name,info);
+  const value=document.createElement("strong");value.textContent=money(business.value);
+  line.append(details,value);card.appendChild(line);
+ });
+ area.appendChild(card);
+}
+async function loadPlayerRankings(){
+ const area=document.getElementById("playerRankings");if(!area)return;
+ const {data,error}=await supabaseClient.rpc("get_public_player_wealth",{p_username:null});
+ if(error){area.textContent="Could not load rankings: "+error.message;return;}
+ area.innerHTML="";
+ if(!data?.length){area.textContent="No player rankings yet.";return;}
+ data.slice(0,10).forEach((player,index)=>renderPlayerWealth(player,area,index+1));
+}
 async function searchPlayers(){
- const input=document.getElementById("playerSearchInput");
- const query=input.value.trim();
- const area=document.getElementById("playerSearchResults");
- const button=document.getElementById("playerSearchBtn");
+ const input=document.getElementById("playerSearchInput"),query=input.value.trim();
+ const area=document.getElementById("playerSearchResults"),button=document.getElementById("playerSearchBtn");
  if(query.length<2){area.textContent="Enter at least two characters.";return;}
- button.disabled=true;
- area.textContent="Searching players…";
+ button.disabled=true;area.textContent="Searching players…";
  try{
-  const {data,error}=await supabaseClient.rpc("search_players",{p_query:query});
+  const {data,error}=await supabaseClient.rpc("get_public_player_wealth",{p_username:query});
   if(error){area.textContent="Search failed: "+error.message;return;}
   area.innerHTML="";
-  if(!data?.length){area.textContent="No players found.";}
-  else data.forEach(player=>{
-   const row=document.createElement("div");row.className="transaction";
-   const name=document.createElement("strong");name.textContent="@"+player.username;
-   row.appendChild(name);area.appendChild(row);
-  });
- }catch(error){
-  area.textContent="Search failed: "+(error?.message||String(error));
- }finally{button.disabled=false;}
+  if(!data?.length)area.textContent="No players found.";
+  else data.forEach(player=>renderPlayerWealth(player,area,null));
+ }catch(error){area.textContent="Search failed: "+(error?.message||String(error));}
+ finally{button.disabled=false;}
 }
 
 async function refreshBalance(){
