@@ -241,6 +241,8 @@ window.addEventListener("popstate",()=>{
  const page=window.location.hash.slice(1);
  showPage(page||"home",{fromHistory:true});
 });
+const initialPage=window.location.hash.slice(1);
+if(initialPage) showPage(initialPage,{fromHistory:true});
 
 const SUPABASE_URL = "https://paxupgituolmfxsqudqc.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_WgbVYvbfBdYa--Wd3kWFiQ_5r1lkyYm";
