@@ -32,6 +32,15 @@ button:disabled{opacity:.55}
 .home-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
 .home-actions button{margin:0;background:#242832;color:#fff;border:1px solid #444;border-radius:16px}
 @media(max-width:430px){body{padding-left:14px;padding-right:14px;padding-bottom:156px}.bottom-nav{gap:5px;padding:7px}.nav-button{font-size:11px;min-height:50px}.nav-button .nav-icon{font-size:19px}.card{padding:18px}}
+
+.ceo-panel{background:#171a21;border:1px solid #665638;border-radius:14px;padding:15px;margin-top:14px}
+.ceo-message{padding:11px 12px;border-radius:12px;margin:9px 0;background:#222630;overflow-wrap:anywhere}
+.ceo-message.owner{border:1px solid #665638;background:#29251c}
+.ceo-message .small{margin-top:5px}
+.ceo-chat-log{max-height:360px;overflow:auto;padding:5px;background:#101319;border:1px solid #343944;border-radius:12px;margin-top:12px}
+.ceo-approval{border-bottom:1px solid #343944;padding:12px 0}
+.ceo-approval:last-child{border-bottom:0}
+.ceo-status{display:inline-block;padding:5px 9px;border-radius:20px;background:#343944;color:#ddd;font-size:11px;margin-top:6px}
 .message{min-height:20px;color:#f0c878;font-size:14px;line-height:1.4}
 .note{color:#aaa;font-size:13px;line-height:1.5}
 .row{display:flex;gap:10px}
@@ -136,6 +145,7 @@ button:disabled{opacity:.55}
  <div class="section page-section" data-page="empire">
   <h3>Company Empire — Shareholder Marketplace</h3>
   <p class="note">Create a company and receive 100% ownership. Browse companies created by other players.</p>
+  <button type="button" class="secondary" onclick="showPage('ceo');loadCeoOffice()">OPEN CEO OFFICE</button>
   <input id="companyName" maxlength="40" placeholder="Company name (3–40 characters)">
   <input id="companyDescription" maxlength="250" placeholder="Company description (optional)">
   <button id="createCompanyBtn" onclick="createCompany()">CREATE COMPANY</button>
@@ -170,6 +180,29 @@ button:disabled{opacity:.55}
   <h3>Income history</h3>
   <p class="small">Money other players have sent to you.</p>
   <div id="incomeHistory"><p class="small">Loading income history…</p></div>
+ </div>
+  <div class="section page-section" data-page="ceo">
+  <h3>CEO Office</h3>
+  <p class="note">Your private management workspace. CEO appointments, natural AI conversations and live business proposals will be activated in later phases. Owner instructions and the secure approval record are being established first.</p>
+  <button type="button" class="secondary" onclick="showPage('empire')">BACK TO COMPANY EMPIRE</button>
+  <label class="small" for="ceoCompanySelect">Choose your company</label>
+  <select id="ceoCompanySelect" style="width:100%;padding:14px;margin-top:10px;background:#171a21;border:1px solid #444;border-radius:9px;color:#fff;font-size:15px" onchange="loadSelectedCeoCompany()">
+   <option value="">Loading your companies…</option>
+  </select>
+  <div id="ceoProfilePanel" class="ceo-panel"><p class="small">Loading CEO profile…</p></div>
+  <div class="ceo-panel">
+   <h4>Private CEO conversation record</h4>
+   <p class="note">You can save instructions and management notes here. CEO-generated replies will be added when the intelligence layer is connected.</p>
+   <div id="ceoChatLog" class="ceo-chat-log"><p class="small">Choose a company to view its conversation.</p></div>
+   <textarea id="ceoMessageInput" rows="3" maxlength="5000" placeholder="Write an instruction or message for your CEO…" style="width:100%;padding:14px;margin-top:12px;background:#171a21;border:1px solid #444;border-radius:9px;color:#fff;font-size:15px;resize:vertical"></textarea>
+   <button id="ceoSendBtn" type="button" onclick="sendCeoMessage()">SAVE MESSAGE / INSTRUCTION</button>
+   <p id="ceoMessageStatus" class="message" aria-live="polite"></p>
+  </div>
+  <div class="ceo-panel">
+   <h4>Decision approval centre</h4>
+   <p class="note">Future CEO proposals will appear here. Approving or rejecting a request records your decision; it will not execute a business action until the secure action system is added.</p>
+   <div id="ceoApprovalList"><p class="small">Choose a company to view requests.</p></div>
+  </div>
  </div>
   <div class="section page-section" data-page="settings">
   <h3>Settings</h3>
@@ -293,7 +326,7 @@ async function loadPlayer(){
  if(walletResult.error) document.getElementById("balance").textContent="Unavailable";
  else if(walletResult.data) document.getElementById("balance").textContent=money(walletResult.data.balance);
  else document.getElementById("balance").textContent="R0.00";
- await Promise.all([loadLoans(),loadCars(),loadGarage(),loadBusinessMarketplace(),loadMyBusinesses(),loadCompanyMarketplace(),loadShareListings(),loadProperties(),loadMyProperties(),loadMoneyHistory(),loadPlayerRankings()]);
+ await Promise.all([loadLoans(),loadCars(),loadGarage(),loadBusinessMarketplace(),loadMyBusinesses(),loadCompanyMarketplace(),loadShareListings(),loadProperties(),loadMyProperties(),loadMoneyHistory(),loadPlayerRankings(),loadCeoOffice()]);
 }
 async function loadLoans(){
  const area=document.getElementById("loanList");
@@ -679,6 +712,132 @@ async function createCompany(){
   await loadCompanyMarketplace();
  }
  btn.disabled=false;
+}
+
+
+let selectedCeoCompanyId = null;
+
+async function loadCeoOffice(){
+ const select=document.getElementById("ceoCompanySelect");
+ if(!select)return;
+ const {data:{user}}=await supabaseClient.auth.getUser();
+ if(!user)return;
+ const {data:companies,error}=await supabaseClient.from("player_companies")
+  .select("id,company_name").eq("owner_user_id",user.id).order("created_at",{ascending:true});
+ if(error){select.innerHTML='<option value="">Could not load companies</option>';document.getElementById("ceoProfilePanel").textContent="Could not load CEO office: "+error.message;return;}
+ const previous=selectedCeoCompanyId;
+ select.innerHTML="";
+ if(!companies?.length){
+  select.innerHTML='<option value="">You do not own a company yet</option>';
+  selectedCeoCompanyId=null;
+  document.getElementById("ceoProfilePanel").textContent="Create a company in Company Empire to establish its CEO Office.";
+  document.getElementById("ceoChatLog").textContent="No company selected.";
+  document.getElementById("ceoApprovalList").textContent="No company selected.";
+  return;
+ }
+ companies.forEach(company=>{
+  const option=document.createElement("option");option.value=company.id;option.textContent=company.company_name;select.appendChild(option);
+ });
+ const keep=companies.some(company=>String(company.id)===String(previous));
+ select.value=keep?String(previous):String(companies[0].id);
+ await loadSelectedCeoCompany();
+}
+
+async function loadSelectedCeoCompany(){
+ const select=document.getElementById("ceoCompanySelect");
+ if(!select || !select.value)return;
+ selectedCeoCompanyId=Number(select.value);
+ await Promise.all([loadCeoProfile(),loadCeoChat(),loadCeoApprovals()]);
+}
+
+async function loadCeoProfile(){
+ const area=document.getElementById("ceoProfilePanel");
+ const {data,error}=await supabaseClient.from("company_ceos")
+  .select("id,company_id,ceo_name,personality,experience_level,status,salary,updated_at")
+  .eq("company_id",selectedCeoCompanyId).maybeSingle();
+ if(error){area.textContent="Could not load CEO profile: "+error.message;return;}
+ area.innerHTML="";
+ const heading=document.createElement("h4");heading.textContent=data?.status==="appointed"?(data.ceo_name||"Company CEO"):"CEO position currently vacant";
+ const status=document.createElement("div");status.className="ceo-status";status.textContent=data?.status==="appointed"?"APPOINTED":"AWAITING APPOINTMENT";
+ const note=document.createElement("p");note.className="note";
+ note.textContent=data?.status==="appointed"
+  ?"Your CEO profile is saved. Candidate interviews, salary negotiations and personality selection will be connected in the appointment phase."
+  :"Your company has a reserved CEO position. The interview and candidate-selection process is the next development stage.";
+ area.append(heading,status,note);
+ if(data?.status==="appointed"){
+  const meta=document.createElement("div");meta.className="business-meta";
+  meta.textContent="Personality: "+(data.personality||"Not set")+" • Experience: "+data.experience_level+" • Fixed salary: "+money(data.salary);
+  area.appendChild(meta);
+ }
+}
+
+async function loadCeoChat(){
+ const area=document.getElementById("ceoChatLog");
+ const {data,error}=await supabaseClient.from("ceo_chat_messages")
+  .select("id,sender_role,message,created_at").eq("company_id",selectedCeoCompanyId)
+  .order("created_at",{ascending:true}).limit(100);
+ if(error){area.textContent="Could not load conversation: "+error.message;return;}
+ area.innerHTML="";
+ if(!data?.length){area.innerHTML='<p class="small">No messages yet. Saved instructions will remain in this company’s private history.</p>';return;}
+ data.forEach(entry=>{
+  const bubble=document.createElement("div");bubble.className="ceo-message "+(entry.sender_role==="owner"?"owner":"");
+  const sender=document.createElement("strong");sender.textContent=entry.sender_role==="owner"?"You":entry.sender_role==="ceo"?"CEO":"System";
+  const message=document.createElement("div");message.textContent=entry.message;
+  const time=document.createElement("div");time.className="small";time.textContent=new Date(entry.created_at).toLocaleString();
+  bubble.append(sender,message,time);area.appendChild(bubble);
+ });
+ area.scrollTop=area.scrollHeight;
+}
+
+async function sendCeoMessage(){
+ const input=document.getElementById("ceoMessageInput");
+ const button=document.getElementById("ceoSendBtn");
+ const message=input.value.trim();
+ if(!selectedCeoCompanyId){showMessage("ceoMessageStatus","Choose a company first.");return;}
+ if(!message){showMessage("ceoMessageStatus","Write a message first.");return;}
+ button.disabled=true;showMessage("ceoMessageStatus","Saving your instruction…");
+ const {data:{user}}=await supabaseClient.auth.getUser();
+ const {error}=await supabaseClient.from("ceo_chat_messages").insert({
+  company_id:selectedCeoCompanyId,owner_user_id:user.id,sender_role:"owner",message
+ });
+ if(error)showMessage("ceoMessageStatus","Could not save message: "+error.message);
+ else{input.value="";showMessage("ceoMessageStatus","Instruction saved in your company’s private CEO history.");await loadCeoChat();}
+ button.disabled=false;
+}
+
+async function loadCeoApprovals(){
+ const area=document.getElementById("ceoApprovalList");
+ const {data,error}=await supabaseClient.from("ceo_approval_requests")
+  .select("id,category,title,details,requested_amount,status,decision_note,created_at")
+  .eq("company_id",selectedCeoCompanyId).order("created_at",{ascending:false}).limit(50);
+ if(error){area.textContent="Could not load approval requests: "+error.message;return;}
+ area.innerHTML="";
+ if(!data?.length){area.innerHTML='<p class="small">No CEO proposals yet. Once CEO proposals are enabled, they will appear here for your decision.</p>';return;}
+ data.forEach(request=>{
+  const item=document.createElement("div");item.className="ceo-approval";
+  const title=document.createElement("strong");title.textContent=request.title;
+  const category=document.createElement("div");category.className="small";category.textContent=request.category+(request.requested_amount===null?"":" • Requested: "+money(request.requested_amount));
+  const details=document.createElement("p");details.className="note";details.textContent=request.details||"No additional details.";
+  const status=document.createElement("div");status.className="ceo-status";status.textContent=request.status.toUpperCase();
+  item.append(title,category,details,status);
+  if(request.status==="pending"){
+   const actions=document.createElement("div");actions.className="row";
+   const approve=document.createElement("button");approve.textContent="APPROVE";approve.addEventListener("click",()=>decideCeoApproval(request.id,"approved",approve));
+   const reject=document.createElement("button");reject.className="secondary";reject.textContent="REJECT";reject.addEventListener("click",()=>decideCeoApproval(request.id,"rejected",reject));
+   actions.append(approve,reject);item.appendChild(actions);
+  }
+  area.appendChild(item);
+ });
+}
+
+async function decideCeoApproval(requestId,status,button){
+ button.disabled=true;
+ const {error}=await supabaseClient.from("ceo_approval_requests")
+  .update({status,decided_at:new Date().toISOString()})
+  .eq("id",requestId).eq("status","pending");
+ if(error)showMessage("ceoMessageStatus","Could not record decision: "+error.message);
+ else{showMessage("ceoMessageStatus","Your "+status+" decision has been recorded. No business action was executed.");await loadCeoApprovals();}
+ button.disabled=false;
 }
 
 async function loadProperties(){
