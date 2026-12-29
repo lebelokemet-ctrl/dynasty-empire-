@@ -309,7 +309,7 @@ button:disabled{opacity:.55}
  <div class="section page-section" data-page="empire">
   <h3>Company Empire — Shareholder Marketplace</h3>
   <p class="note">Create a company and receive 100% ownership. Browse companies created by other players.</p>
-  <button type="button" class="secondary"   <input id="companyName" maxlength="40" placeholder="Company name (3–40 characters)">
+  <input id="companyName" maxlength="40" placeholder="Company name (3–40 characters)">
   <input id="companyDescription" maxlength="250" placeholder="Company description (optional)">
   <button id="createCompanyBtn" onclick="createCompany()">CREATE COMPANY</button>
   <p id="companyMessage" class="message" aria-live="polite"></p>
@@ -1153,18 +1153,24 @@ async function buyCompanyShares(listingId,percentInput,button){
 async function createCompany(){
  const nameInput=document.getElementById("companyName");
  const descriptionInput=document.getElementById("companyDescription");
+ const btn=document.getElementById("createCompanyBtn");
+ if(!nameInput||!descriptionInput||!btn){showMessage("companyMessage","Company form could not be loaded. Refresh the page and try again.");return;}
  const name=nameInput.value.trim();
  if(name.length<3||name.length>40){showMessage("companyMessage","Company name must be between 3 and 40 characters.");return;}
- const btn=document.getElementById("createCompanyBtn");btn.disabled=true;
+ btn.disabled=true;
  showMessage("companyMessage","Creating your company…");
- const {data,error}=await supabaseClient.rpc("create_company",{p_company_name:name,p_description:descriptionInput.value.trim()});
- if(error)showMessage("companyMessage",error.message);
- else{
-  showMessage("companyMessage","Company created! You own 100% of it.");
+ try{
+  const {data,error}=await supabaseClient.rpc("create_company",{p_company_name:name,p_description:descriptionInput.value.trim()});
+  if(error)throw error;
+  if(!data)throw new Error("The server did not confirm the company creation.");
+  showMessage("companyMessage","Company created successfully! You own 100% of it.");
   nameInput.value="";descriptionInput.value="";
   await loadCompanyMarketplace();
+ }catch(error){
+  showMessage("companyMessage","Could not create company: "+(error?.message||String(error)));
+ }finally{
+  btn.disabled=false;
  }
- btn.disabled=false;
 }
 
 
