@@ -783,7 +783,7 @@ async function loadCeoProfile(){
  const status=document.createElement("div");status.className="ceo-status";status.textContent=data?.status==="appointed"?"APPOINTED":"AWAITING APPOINTMENT";
  const note=document.createElement("p");note.className="note";
  note.textContent=data?.status==="appointed"
-  ?"Your CEO profile is saved. Candidate interviews, salary negotiations and personality selection will be connected in the appointment phase."
+  ?"Your CEO profile is active. Your CEO’s management authority, department reporting lines and owner approval boundaries are being built into this office."
   :"Your company has a reserved CEO position. The interview and candidate-selection process is the next development stage.";
  area.append(heading,status,note);
  if(data?.status==="appointed"){
