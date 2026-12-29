@@ -163,8 +163,8 @@ button:disabled{opacity:.55}
   <div class="card" style="margin-top:12px"><div class="small">EVERYDAY BANK BALANCE</div><div class="balance" id="bankWalletBalance">Loading…</div></div>
   <div class="card" style="margin-top:14px">
    <div class="gold"><strong>DYNASTY SAVINGS ACCOUNT</strong></div><div class="balance" id="savingsBalance">R0.00</div>
-   <div class="small">Fixed interest rate: 5% per year · credited hourly</div>
-   <p class="note">Interest is calculated for each complete hour elapsed and added when your savings account is opened or used. Savings stay separate from your everyday wallet. The rate is permanent and the same for every player.</p>
+   <div class="small">Fixed interest rate: 5% per day · credited hourly</div>
+   <p class="note">The account earns exactly 5% over each 24-hour period, compounded hourly. Interest for complete elapsed hours is added when your savings account is opened or used. Savings stay separate from your everyday wallet. The rate is permanent and the same for every player.</p>
    <label class="small" for="savingsAmount">Amount (whole R)</label><input id="savingsAmount" type="number" min="1" step="1" placeholder="Enter amount">
    <div class="row"><button type="button" onclick="moveSavings('deposit')">DEPOSIT</button><button type="button" class="secondary" onclick="moveSavings('withdrawal')">WITHDRAW</button></div>
    <p id="savingsMessage" class="message" aria-live="polite"></p><h4>Savings activity</h4><div id="savingsHistory"><p class="small">Loading savings activity…</p></div>
@@ -1165,7 +1165,7 @@ async function loadSavings(){
  const a=Array.isArray(s.data)?s.data[0]:s.data;balanceEl.textContent=money(a?.balance||0);
  if(h.error){historyEl.textContent="Could not load activity: "+h.error.message;return;}
  historyEl.innerHTML="";if(!h.data?.length){historyEl.innerHTML='<p class="small">No savings activity yet.</p>';return;}
- h.data.forEach(item=>{const row=document.createElement("div");row.className="transaction";const details=document.createElement("div"),title=document.createElement("strong"),info=document.createElement("div"),amount=document.createElement("strong");title.textContent=item.transaction_type==="interest"?"Hourly interest":item.transaction_type==="deposit"?"Deposit":"Withdrawal";info.className="small";info.textContent=new Date(item.created_at).toLocaleString()+" · "+(item.description||"");amount.textContent=(item.transaction_type==="withdrawal"?"−":"+")+money(item.amount);details.append(title,info);row.append(details,amount);historyEl.appendChild(row);});
+ h.data.forEach(item=>{const row=document.createElement("div");row.className="transaction";const details=document.createElement("div"),title=document.createElement("strong"),info=document.createElement("div"),amount=document.createElement("strong");title.textContent=item.transaction_type==="interest"?"Daily-rate interest":item.transaction_type==="deposit"?"Deposit":"Withdrawal";info.className="small";info.textContent=new Date(item.created_at).toLocaleString()+" · "+(item.description||"");amount.textContent=(item.transaction_type==="withdrawal"?"−":"+")+money(item.amount);details.append(title,info);row.append(details,amount);historyEl.appendChild(row);});
 }
 async function moveSavings(direction){
  const input=document.getElementById("savingsAmount"),amount=Number(input.value);if(!Number.isSafeInteger(amount)||amount<=0){showMessage("savingsMessage","Enter a positive whole-number amount.");return;}
