@@ -579,6 +579,12 @@ const BUSINESS_PHOTOS={
  "6060 Delivery":"https://images.unsplash.com/photo-1616432043562-3671ea2e5242?auto=format&fit=crop&w=1200&q=85"
 };
 
+function getBusinessPhoto(name,id){
+ const key=String(name||"").trim().toLowerCase();
+ const match=Object.entries(BUSINESS_PHOTOS).find(([businessName])=>businessName.trim().toLowerCase()===key);
+ const url=match?.[1]||BUSINESS_PHOTOS["Shopping Centre"];
+ return url+(url.includes("?")?"&":"?")+"businessPhoto="+encodeURIComponent(String(id||key));
+}
 async function loadBusinessMarketplace(){
  const list=document.getElementById("businessList");
  const {data,error}=await supabaseClient.from("business_inventory").select("id,name,business_type,location,purchase_price,income_per_hour").order("purchase_price",{ascending:true});
@@ -588,7 +594,7 @@ async function loadBusinessMarketplace(){
 
  data.forEach(business=>{
   const item=document.createElement("article");item.className="business-card";
-  const img=document.createElement("img");img.className="business-photo";img.src=BUSINESS_PHOTOS[business.name]||BUSINESS_PHOTOS["Shopping Centre"];img.alt=business.name;img.loading="lazy";img.onerror=()=>{img.style.display="none";};
+  const img=document.createElement("img");img.className="business-photo";img.src=getBusinessPhoto(business.name,business.id);img.alt=business.name;img.loading="lazy";img.onerror=()=>{img.style.display="none";};
   const name=document.createElement("h4");name.textContent=business.name;
   const meta=document.createElement("div");meta.className="business-meta";meta.textContent=business.business_type+" • "+business.location;
   const price=document.createElement("div");price.className="business-price";price.textContent=money(business.purchase_price);
@@ -609,7 +615,7 @@ async function loadMyBusinesses(){
   const business=entry.business_inventory||{};
   const row=document.createElement("article");row.className="owned-business-card";
   const photo=document.createElement("img");photo.className="owned-business-photo";
-  photo.src=BUSINESS_PHOTOS[business.name]||BUSINESS_PHOTOS["Shopping Centre"];
+  photo.src=getBusinessPhoto(business.name,entry.id);
   photo.alt=(business.name||"Owned business")+" photo";photo.loading="lazy";photo.onerror=()=>{photo.style.display="none";};
   const heading=document.createElement("div");heading.className="owned-business-heading";
   const details=document.createElement("div");details.className="owned-business-details";
