@@ -540,14 +540,15 @@ async function loadBusinessMarketplace(){
   const name=document.createElement("h4");name.textContent=business.name;
   const meta=document.createElement("div");meta.className="business-meta";meta.textContent=business.business_type+" • "+business.location;
   const price=document.createElement("div");price.className="business-price";price.textContent=money(business.purchase_price);
-  const income=document.createElement("div");income.className="business-meta";income.textContent="Income: "+money(business.income_per_hour)+" per hour";
+  const income=document.createElement("div");income.className="business-meta";income.textContent="Minimum advertised income: "+money(business.income_per_hour)+" per hour";
+  const maxIncome=document.createElement("div");maxIncome.className="business-meta";maxIncome.textContent="Maximum with excellent management: "+money(Math.floor(business.income_per_hour*1.6))+" per hour";
   const btn=document.createElement("button");btn.textContent="BUY BUSINESS";btn.addEventListener("click",()=>purchaseBusiness(business.id,btn));
-  item.append(img,name,meta,price,income,btn);list.appendChild(item);
+  item.append(img,name,meta,price,income,maxIncome,btn);list.appendChild(item);
  });
 }
 async function loadMyBusinesses(){
  const area=document.getElementById("myBusinesses");
- const {data,error}=await supabaseClient.from("player_businesses").select("id,purchased_at,last_collected_at,performance,business_inventory(name,business_type,location,purchase_price,income_per_hour)").order("purchased_at",{ascending:false});
+ const {data,error}=await supabaseClient.from("player_businesses").select("id,purchased_at,last_collected_at,performance,custom_name,business_inventory(name,business_type,location,purchase_price,income_per_hour)").order("purchased_at",{ascending:false});
  if(error){area.textContent="Could not load your businesses: "+error.message;return;}
  if(!data?.length){area.innerHTML='<p class="small">You do not own any businesses yet. Buy your first business above.</p>';return;}
  area.innerHTML="";
@@ -555,18 +556,29 @@ async function loadMyBusinesses(){
   const business=entry.business_inventory;
   const row=document.createElement("div");row.className="transaction";
   const details=document.createElement("div");
-  const name=document.createElement("strong");name.textContent=business?business.name:"Business";
-  const info=document.createElement("div");info.className="small";info.textContent=business?business.location+" • Performance "+entry.performance+"%":"Owned";
+  const name=document.createElement("strong");name.textContent=entry.custom_name||(business?business.name:"Business");
+  const info=document.createElement("div");info.className="small";info.textContent=business?business.location+" • Performance "+entry.performance+"% of advertised baseline (maximum 160%)":"Owned";
   details.append(name,info);
   const earnings=document.createElement("strong");earnings.textContent=business?money(Math.floor(business.income_per_hour*entry.performance/100))+"/hr":"";
   row.append(details,earnings);
+  const renameInput=document.createElement("input");renameInput.type="text";renameInput.maxLength=40;renameInput.placeholder="New business name";renameInput.value=entry.custom_name||"";
+  const renameBtn=document.createElement("button");renameBtn.type="button";renameBtn.className="secondary";renameBtn.textContent="RENAME BUSINESS";renameBtn.addEventListener("click",()=>renameBusiness(entry.id,renameInput,renameBtn));
+  row.append(renameInput,renameBtn);
   const controls=document.createElement("div");controls.className="business-actions";
   [["maintenance","Maintenance (R25,000)"],["marketing","Marketing (R50,000)"],["cut_costs","Cut costs"]].forEach(([action,label])=>{
    const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.addEventListener("click",()=>manageBusiness(entry.id,action,btn));controls.appendChild(btn);
   });
   row.appendChild(controls);area.appendChild(row);
  });
- const note=document.createElement("p");note.className="note";note.textContent="Income is credited in completed hourly periods when you sign in. Your next collection keeps any unfinished hour.";area.appendChild(note);
+ const note=document.createElement("p");note.className="note";note.textContent="Advertised income is the starting minimum. Maintenance +15%, marketing +10%, and cost cutting −10%. Performance can reach 160%, which is 60% above advertised hourly income. Income is credited in completed hourly periods when you sign in.";area.appendChild(note);
+}
+async function renameBusiness(playerBusinessId,input,button){
+ const newName=input.value.trim();
+ if(newName.length<2||newName.length>40){showMessage("businessMessage","Choose a name between 2 and 40 characters.");return;}
+ button.disabled=true;
+ const {data,error}=await supabaseClient.rpc("rename_my_business",{p_player_business_id:playerBusinessId,p_new_name:newName});
+ if(error)showMessage("businessMessage",error.message);else showMessage("businessMessage",data||"Business name updated.");
+ await loadMyBusinesses();button.disabled=false;
 }
 async function manageBusiness(playerBusinessId,action,button){
  button.disabled=true;
