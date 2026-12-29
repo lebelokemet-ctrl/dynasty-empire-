@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DYNASTY EMPIRE</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2'"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:22px 18px 156px;background:#090b10;color:#fff;font-family:Arial,sans-serif;max-width:760px;margin-inline:auto}
@@ -189,7 +189,7 @@ button:disabled{opacity:.55}
  <input id="email" type="email" autocomplete="email" placeholder="Email address">
  <input id="password" type="password" autocomplete="current-password" placeholder="Password">
  <div class="row">
-  <button id="signInBtn" type="button" onclick="if(typeof window.signIn==='function'){window.signIn()}else{document.getElementById('authMessage').textContent='Sign-in service is still loading. Refresh the page and try again.'}">SIGN IN</button>
+  <button id="signInBtn" type="button" onclick="if(typeof window.signIn==='function'){window.signIn()}else{document.getElementById('authMessage').textContent=window.supabase?'The sign-in script did not finish loading. Please refresh once.':'The authentication library did not load. Check your connection and refresh.'}">SIGN IN</button>
   <button id="signUpBtn" class="secondary" onclick="signUp()">CREATE ACCOUNT</button>
  </div>
  <button id="forgotPasswordBtn" type="button" class="secondary" onclick="sendPasswordReset()">FORGOT PASSWORD?</button>
@@ -446,6 +446,7 @@ if(initialPage) showPage(initialPage,{fromHistory:true});
 const SUPABASE_URL = "https://paxupgituolmfxsqudqc.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_WgbVYvbfBdYa--Wd3kWFiQ_5r1lkyYm";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+window.signIn = signIn;
 
 const money = value => "R" + Number(value || 0).toLocaleString("en-ZA",{minimumFractionDigits:2,maximumFractionDigits:2});
 function showMessage(id,text){document.getElementById(id).textContent=text;}
