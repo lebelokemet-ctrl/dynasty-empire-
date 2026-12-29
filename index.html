@@ -244,28 +244,27 @@ async function loadMoneyHistory(){
   return;
  }
  const sent=(data||[]).filter(item=>item.direction==="sent");
- const received=(data||[]).filter(item=>item.direction==="income");
+ const received=(data||[]).filter(item=>item.direction==="income"||item.direction==="dividend");
  const render=(area,items,direction)=>{
   area.innerHTML="";
   if(!items.length){
-   area.innerHTML='<p class="small">'+(direction==="income"?"You have not received any player payments yet.":"You have not sent any player payments yet.")+'</p>';
+   area.innerHTML='<p class="small">'+(direction==="income"?"You have not received any player payments or company dividends yet.":"You have not sent any player payments yet.")+'</p>';
    return;
   }
   items.forEach(item=>{
    const row=document.createElement("div");row.className="transaction";
    const details=document.createElement("div");
    const title=document.createElement("strong");
-   title.textContent=direction==="income"?"Money received from @"+item.sender_username:"Money sent to @"+item.recipient_username;
+   title.textContent=item.direction==="dividend"?"Company dividend — "+item.sender_username:direction==="income"?"Money received from @"+item.sender_username:"Money sent to @"+item.recipient_username;
    const info=document.createElement("div");info.className="small";
    info.textContent=new Date(item.created_at).toLocaleString();
    const amount=document.createElement("strong");
-   amount.textContent=(direction==="income"?"+":"−")+money(item.amount);
-   amount.className=direction==="income"?"income-amount":"";
+   amount.textContent=(item.direction==="dividend"||direction==="income"?"+":"−")+money(item.amount);
+   amount.className=(item.direction==="dividend"||direction==="income")?"income-amount":"";
    details.append(title,info);row.append(details,amount);area.appendChild(row);
   });
  };
- render(sentArea,sent,"sent");
- render(incomeArea,received,"income");
+ render(sentArea,sent,"sent");render(incomeArea,received,"income");
 }
 async function loadPlayer(){
  const {data:{user},error:userError}=await supabaseClient.auth.getUser();
