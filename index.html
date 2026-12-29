@@ -457,7 +457,7 @@ async function loadCompanyMarketplace(){
  if(error){list.textContent="Could not load companies: "+error.message;return;}
  if(!data?.length){list.innerHTML='<p class="small">No player companies yet. Create the first one.</p>';return;}
  const [ownedResult,businessResult,linksResult]=await Promise.all([
-  supabaseClient.from("player_companies").select("id,treasury_balance").eq("owner_user_id",user.id),
+  supabaseClient.from("player_companies").select("id,treasury_balance,dividend_rate").eq("owner_user_id",user.id),
   supabaseClient.from("player_businesses").select("id,business_inventory(name)").eq("user_id",user.id),
   supabaseClient.from("company_businesses").select("company_id,player_business_id")
  ]);
@@ -489,6 +489,13 @@ async function loadCompanyMarketplace(){
    const treasury=ownedMap.get(String(company.company_id));
    const treasuryLine=document.createElement("div");treasuryLine.className="business-price";treasuryLine.textContent="Company treasury: "+money(treasury?.treasury_balance||0);
    item.appendChild(treasuryLine);
+
+   const rateHeading=document.createElement("strong");rateHeading.textContent="Automatic shareholder dividend rate";
+   const rateNote=document.createElement("div");rateNote.className="business-meta";rateNote.textContent="Choose what percentage of each recorded company revenue payment is shared automatically. The rest stays in the company treasury. This is a share of revenue, not net profit.";
+   const rateInput=document.createElement("input");rateInput.type="number";rateInput.min="0";rateInput.max="100";rateInput.step="0.01";rateInput.value=String(treasury?.dividend_rate??100);rateInput.placeholder="0–100%";
+   const rateBtn=document.createElement("button");rateBtn.className="secondary";rateBtn.textContent="SAVE AUTOMATIC DIVIDEND RATE";
+   rateBtn.addEventListener("click",()=>setCompanyDividendRate(company.company_id,rateInput,rateBtn));
+   item.append(rateHeading,rateNote,rateInput,rateBtn);
 
    const dividendHeading=document.createElement("strong");dividendHeading.textContent="Declare shareholder dividends";
    const dividendAmount=document.createElement("input");dividendAmount.type="number";dividendAmount.min="1";dividendAmount.step="1";dividendAmount.placeholder="Dividend amount (virtual R)";
@@ -559,6 +566,20 @@ async function assignBusinessToCompany(companyId,select,button){
  await loadCompanyMarketplace();
  button.disabled=false;
 }
+async function setCompanyDividendRate(companyId,input,button){
+ const rate=Number(input.value);
+ if(!Number.isFinite(rate)||rate<0||rate>100){
+  showMessage("companyMessage","Enter a dividend rate from 0% to 100%.");
+  return;
+ }
+ button.disabled=true;showMessage("companyMessage","Saving automatic dividend rate…");
+ const {data,error}=await supabaseClient.rpc("set_company_dividend_rate",{p_company_id:companyId,p_rate:rate});
+ if(error)showMessage("companyMessage",error.message);
+ else{input.value=String(data);showMessage("companyMessage","Automatic shareholder dividend rate saved at "+Number(data).toFixed(2)+"%.");}
+ await loadCompanyMarketplace();
+ button.disabled=false;
+}
+
 async function payCompanyDividends(companyId,input,button){
  const amount=Number(input.value);
  if(!Number.isSafeInteger(amount)||amount<=0){showMessage("companyMessage","Enter a positive whole-number dividend amount.");return;}
