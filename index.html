@@ -59,6 +59,27 @@ button:disabled{opacity:.55}
 .office-subpage{display:none}.office-subpage.active{display:block}.office-subpage>.secondary{margin-bottom:12px}
 .office-notification{padding:12px;margin:8px 0;border:1px solid #343944;border-radius:12px;background:#1b1f27}
 .office-notification .small{margin-top:5px}
+.messenger-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:14px;margin-top:14px}
+.chat-panel{background:#171a21;border:1px solid #45403a;border-radius:14px;padding:13px;min-width:0}
+.chat-list{display:flex;flex-direction:column;gap:7px;max-height:460px;overflow:auto}
+.chat-list-item{width:100%;margin:0;padding:11px;text-align:left;background:#222630;color:#fff;border:1px solid #383e49;border-radius:11px}
+.chat-list-item.active{border-color:#d6b46a;background:#302b20}
+.chat-list-item strong,.chat-list-item small{display:block;overflow-wrap:anywhere}
+.chat-list-item small{color:#aaa;margin-top:4px;font-weight:normal}
+.chat-window{display:flex;flex-direction:column;min-height:440px}
+.chat-window-head{padding-bottom:10px;border-bottom:1px solid #343944}
+.chat-messages{display:flex;flex-direction:column;gap:9px;flex:1;min-height:260px;max-height:440px;overflow:auto;padding:12px 2px}
+.chat-bubble{max-width:88%;align-self:flex-start;background:#292e39;border:1px solid #3d4350;border-radius:13px 13px 13px 3px;padding:9px 11px;overflow-wrap:anywhere}
+.chat-bubble.mine{align-self:flex-end;background:#3b3324;border-color:#6c5935;border-radius:13px 13px 3px 13px}
+.chat-bubble .chat-meta{font-size:11px;color:#b7b7b7;margin-bottom:4px}
+.chat-bubble p{margin:0;white-space:pre-wrap;line-height:1.4}
+.chat-bubble button{width:auto;margin:7px 0 0;padding:5px 8px;font-size:11px;background:#242832;color:#ddd}
+.chat-compose{display:flex;gap:8px;align-items:flex-end;border-top:1px solid #343944;padding-top:10px}
+.chat-compose textarea{flex:1;min-width:0;min-height:46px;max-height:110px;resize:vertical;padding:12px;background:#101319;border:1px solid #444;border-radius:10px;color:#fff;font:inherit}
+.chat-compose button{width:auto;margin:0;padding:12px 15px}
+.chat-create-grid{display:grid;grid-template-columns:1fr;gap:8px}
+.chat-create-grid input{margin-top:7px}
+@media(max-width:600px){.messenger-layout{grid-template-columns:1fr}.chat-window{min-height:360px}.chat-messages{min-height:210px;max-height:330px}}
 </style>
 </head>
 <body>
@@ -93,6 +114,7 @@ button:disabled{opacity:.55}
    <button type="button" onclick="showPage('market')">EXPLORE MARKET</button>
    <button type="button" onclick="showPage('portfolio')">MY PORTFOLIO</button>
    <button type="button" onclick="showPage('empire')">MY EMPIRE</button>
+   <button type="button" onclick="showPage('messenger')">DYNASTY MESSENGER</button>
   </div>
  </div>
  <div class="section page-section" data-page="players">
@@ -194,6 +216,48 @@ button:disabled{opacity:.55}
   <p class="small">Money other players have sent to you.</p>
   <div id="incomeHistory"><p class="small">Loading income history…</p></div>
  </div>
+  <div class="section page-section" data-page="messenger">
+  <h3>Dynasty Messenger</h3>
+  <p class="note">Private player chats and group conversations. Use your in-game usernames. Do not share personal contact details, passwords or private information.</p>
+  <div class="chat-panel">
+   <h4>Start a private chat</h4>
+   <div class="chat-create-grid">
+    <input id="chatUsername" maxlength="20" autocomplete="off" placeholder="Player username">
+    <button type="button" id="startChatBtn" onclick="startPrivateChat()">START PRIVATE CHAT</button>
+   </div>
+   <p id="chatStartMessage" class="message" aria-live="polite"></p>
+   <h4>Create a group</h4>
+   <div class="chat-create-grid">
+    <input id="chatGroupName" maxlength="40" autocomplete="off" placeholder="Group name">
+    <input id="chatGroupUsers" maxlength="500" autocomplete="off" placeholder="Usernames separated by commas">
+    <button type="button" id="createGroupBtn" class="secondary" onclick="createPlayerGroup()">CREATE GROUP CHAT</button>
+   </div>
+   <p class="small">You can add up to 19 other players to a group.</p>
+   <p id="chatGroupMessage" class="message" aria-live="polite"></p>
+  </div>
+  <div class="messenger-layout">
+   <div class="chat-panel">
+    <div class="row" style="align-items:center;justify-content:space-between">
+     <h4 style="margin:4px 0">Your chats</h4>
+     <button type="button" class="secondary" style="width:auto;margin:0;padding:7px 10px" onclick="loadChatList()">REFRESH</button>
+    </div>
+    <div id="chatList" class="chat-list"><p class="small">Loading your chats…</p></div>
+   </div>
+   <div class="chat-panel chat-window">
+    <div class="chat-window-head">
+     <strong id="activeChatTitle">Select a conversation</strong>
+     <p id="activeChatSubtitle" class="small">Your messages will appear here.</p>
+     <button type="button" id="blockChatBtn" class="secondary hidden" onclick="blockCurrentChatPlayer()">BLOCK PLAYER</button>
+    </div>
+    <div id="chatMessages" class="chat-messages" aria-live="polite"><p class="small">Choose a chat or start a new one.</p></div>
+    <div class="chat-compose">
+     <textarea id="chatMessageInput" maxlength="2000" placeholder="Write a message…" aria-label="Write a message"></textarea>
+     <button type="button" id="sendChatBtn" onclick="sendPlayerChatMessage()">SEND</button>
+    </div>
+    <p id="chatMessageStatus" class="message" aria-live="polite"></p>
+   </div>
+  </div>
+ </div>
   <div class="section page-section" data-page="settings">
   <h3>Settings</h3>
   <div class="business-card">
@@ -219,7 +283,7 @@ button:disabled{opacity:.55}
 <script>
 
 function showPage(page, options={}){
- const validPages=new Set(["home","bank","market","portfolio","businesses","business-market","empire","players","settings"]);
+ const validPages=new Set(["home","bank","market","portfolio","businesses","business-market","empire","players","messenger","settings"]);
  if(!validPages.has(page)) page="home";
  document.querySelectorAll("#game [data-page]").forEach(section=>{
   section.classList.toggle("page-active",section.dataset.page===page);
@@ -330,6 +394,7 @@ async function loadPlayer(){
  else if(walletResult.data) document.getElementById("balance").textContent=money(walletResult.data.balance);
  else document.getElementById("balance").textContent="R0.00";
  await Promise.all([loadLoans(),loadCars(),loadGarage(),loadBusinessMarketplace(),loadMyBusinesses(),loadCompanyMarketplace(),loadShareListings(),loadProperties(),loadMyProperties(),loadMoneyHistory(),loadPlayerRankings()]);
+ await initPlayerMessenger(user.id);
 }
 async function loadLoans(){
  const area=document.getElementById("loanList");
@@ -843,6 +908,178 @@ async function searchPlayers(){
  finally{button.disabled=false;}
 }
 
+let chatCurrentUserId=null;
+let activeChatId=null;
+let activeChatOtherUserId=null;
+let activeChatType=null;
+let chatRealtimeChannel=null;
+let chatRows=[];
+
+async function initPlayerMessenger(userId){
+ chatCurrentUserId=userId;
+ if(chatRealtimeChannel) await supabaseClient.removeChannel(chatRealtimeChannel);
+ chatRealtimeChannel=supabaseClient.channel("dynasty-player-messenger")
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"chat_messages"},payload=>{
+   if(payload.new?.conversation_id===activeChatId) loadChatMessages(activeChatId);
+   else loadChatList();
+  })
+  .subscribe();
+ await loadChatList();
+}
+
+async function loadChatList(){
+ const area=document.getElementById("chatList");
+ if(!area || !chatCurrentUserId)return;
+ area.textContent="Loading conversations…";
+ const {data,error}=await supabaseClient.rpc("list_my_chats");
+ if(error){area.textContent="Could not load chats: "+error.message;return;}
+ chatRows=data||[];
+ area.innerHTML="";
+ if(!chatRows.length){area.textContent="No conversations yet. Start a private chat or create a group above.";return;}
+ chatRows.forEach(chat=>{
+  const item=document.createElement("button");
+  item.type="button";item.className="chat-list-item"+(chat.conversation_id===activeChatId?" active":"");
+  const title=document.createElement("strong");
+  title.textContent=chat.conversation_type==="group"?(chat.conversation_name||"Group chat"):"@"+(chat.other_username||"Player");
+  const preview=document.createElement("small");
+  preview.textContent=(chat.last_message||"No messages yet")+(chat.conversation_type==="group"?" · "+chat.member_count+" members":"");
+  item.append(title,preview);
+  item.addEventListener("click",()=>openPlayerChat(chat));
+  area.appendChild(item);
+ });
+}
+
+async function startPrivateChat(){
+ const input=document.getElementById("chatUsername");
+ const button=document.getElementById("startChatBtn");
+ const username=input.value.trim();
+ if(username.length<3){showMessage("chatStartMessage","Enter a valid player username.");return;}
+ button.disabled=true;showMessage("chatStartMessage","Opening private chat…");
+ try{
+  const {data,error}=await supabaseClient.rpc("start_direct_chat",{p_username:username});
+  if(error)throw error;
+  input.value="";
+  showMessage("chatStartMessage","Private chat is ready.");
+  await loadChatList();
+  const chat=chatRows.find(row=>row.conversation_id===data);
+  if(chat)await openPlayerChat(chat);
+ }catch(error){showMessage("chatStartMessage",error.message||"Could not start the chat.");}
+ finally{button.disabled=false;}
+}
+
+async function createPlayerGroup(){
+ const nameInput=document.getElementById("chatGroupName");
+ const usersInput=document.getElementById("chatGroupUsers");
+ const button=document.getElementById("createGroupBtn");
+ const name=nameInput.value.trim();
+ const usernames=[...new Set(usersInput.value.split(",").map(value=>value.trim()).filter(Boolean))];
+ if(name.length<3||name.length>40){showMessage("chatGroupMessage","Group name must be 3–40 characters.");return;}
+ if(!usernames.length||usernames.length>19){showMessage("chatGroupMessage","Enter between 1 and 19 usernames, separated by commas.");return;}
+ button.disabled=true;showMessage("chatGroupMessage","Creating your group…");
+ try{
+  const {data,error}=await supabaseClient.rpc("create_group_chat",{p_group_name:name,p_usernames:usernames});
+  if(error)throw error;
+  nameInput.value="";usersInput.value="";
+  showMessage("chatGroupMessage","Group chat created.");
+  await loadChatList();
+  const chat=chatRows.find(row=>row.conversation_id===data);
+  if(chat)await openPlayerChat(chat);
+ }catch(error){showMessage("chatGroupMessage",error.message||"Could not create the group.");}
+ finally{button.disabled=false;}
+}
+
+async function openPlayerChat(chat){
+ activeChatId=chat.conversation_id;
+ activeChatType=chat.conversation_type;
+ activeChatOtherUserId=chat.other_user_id||null;
+ document.getElementById("activeChatTitle").textContent=chat.conversation_type==="group"?(chat.conversation_name||"Group chat"):"@"+(chat.other_username||"Player");
+ document.getElementById("activeChatSubtitle").textContent=chat.conversation_type==="group"?"Group conversation · "+(chat.member_count||"Several")+" members":"Private one-to-one conversation";
+ const blockButton=document.getElementById("blockChatBtn");
+ blockButton.classList.toggle("hidden",chat.conversation_type!=="direct"||!activeChatOtherUserId);
+ document.getElementById("chatMessageInput").disabled=false;
+ document.getElementById("sendChatBtn").disabled=false;
+ if(activeChatOtherUserId){
+  const blocked=await supabaseClient.from("chat_blocks").select("blocked_id").eq("blocker_id",chatCurrentUserId).eq("blocked_id",activeChatOtherUserId).maybeSingle();
+  if(blocked.data){
+   document.getElementById("chatMessageInput").disabled=true;
+   document.getElementById("sendChatBtn").disabled=true;
+   showMessage("chatMessageStatus","This player is blocked. Earlier messages remain visible.");
+  }else showMessage("chatMessageStatus","");
+ }else showMessage("chatMessageStatus","");
+ await Promise.all([loadChatMessages(activeChatId),loadChatList()]);
+}
+
+async function loadChatMessages(conversationId){
+ if(!conversationId||conversationId!==activeChatId)return;
+ const area=document.getElementById("chatMessages");
+ area.textContent="Loading messages…";
+ const {data,error}=await supabaseClient.from("chat_messages").select("id,sender_id,content,created_at").eq("conversation_id",conversationId).order("created_at",{ascending:false}).limit(100);
+ if(error){area.textContent="Could not load messages: "+error.message;return;}
+ const messages=(data||[]).reverse();
+ const senderIds=[...new Set(messages.map(message=>message.sender_id))];
+ let usernameMap=new Map();
+ if(senderIds.length){
+  const profiles=await supabaseClient.from("profiles").select("id,username").in("id",senderIds);
+  if(!profiles.error)usernameMap=new Map((profiles.data||[]).map(profile=>[profile.id,profile.username]));
+ }
+ area.innerHTML="";
+ if(!messages.length){area.textContent="No messages yet. Say hello!";return;}
+ messages.forEach(message=>{
+  const bubble=document.createElement("div");
+  bubble.className="chat-bubble"+(message.sender_id===chatCurrentUserId?" mine":"");
+  const meta=document.createElement("div");meta.className="chat-meta";
+  const time=new Date(message.created_at);
+  meta.textContent=(message.sender_id===chatCurrentUserId?"You":"@"+(usernameMap.get(message.sender_id)||"Player"))+" · "+time.toLocaleString();
+  const body=document.createElement("p");body.textContent=message.content;
+  bubble.append(meta,body);
+  if(message.sender_id!==chatCurrentUserId){
+   const report=document.createElement("button");report.type="button";report.textContent="Report message";
+   report.addEventListener("click",()=>reportPlayerChatMessage(message.id));
+   bubble.appendChild(report);
+  }
+  area.appendChild(bubble);
+ });
+ area.scrollTop=area.scrollHeight;
+}
+
+async function sendPlayerChatMessage(){
+ const input=document.getElementById("chatMessageInput");
+ const button=document.getElementById("sendChatBtn");
+ const content=input.value.trim();
+ if(!activeChatId){showMessage("chatMessageStatus","Choose a conversation first.");return;}
+ if(!content){showMessage("chatMessageStatus","Write a message first.");return;}
+ if(content.length>2000){showMessage("chatMessageStatus","Messages are limited to 2,000 characters.");return;}
+ button.disabled=true;showMessage("chatMessageStatus","Sending…");
+ const {error}=await supabaseClient.from("chat_messages").insert({conversation_id:activeChatId,sender_id:chatCurrentUserId,content});
+ if(error)showMessage("chatMessageStatus","Message not sent: "+error.message);
+ else{
+  input.value="";
+  showMessage("chatMessageStatus","");
+  await Promise.all([loadChatMessages(activeChatId),loadChatList()]);
+ }
+ button.disabled=false;
+}
+
+async function reportPlayerChatMessage(messageId){
+ const reason=window.prompt("Briefly explain why you are reporting this message (3–300 characters).");
+ if(reason===null)return;
+ if(reason.trim().length<3||reason.trim().length>300){showMessage("chatMessageStatus","Report reason must be 3–300 characters.");return;}
+ const {error}=await supabaseClient.from("chat_reports").insert({reporter_id:chatCurrentUserId,message_id:messageId,reason:reason.trim()});
+ showMessage("chatMessageStatus",error?"Report could not be submitted: "+error.message:"Report submitted. Thank you for helping keep the game safe.");
+}
+
+async function blockCurrentChatPlayer(){
+ if(!activeChatOtherUserId||activeChatType!=="direct")return;
+ if(!window.confirm("Block this player? They will not be able to send messages to you in this private chat."))return;
+ const {error}=await supabaseClient.from("chat_blocks").insert({blocker_id:chatCurrentUserId,blocked_id:activeChatOtherUserId});
+ if(error && !String(error.message).toLowerCase().includes("duplicate"))showMessage("chatMessageStatus","Could not block player: "+error.message);
+ else{
+  document.getElementById("chatMessageInput").disabled=true;
+  document.getElementById("sendChatBtn").disabled=true;
+  showMessage("chatMessageStatus","This player is blocked. You can still view earlier messages.");
+ }
+}
+
 async function refreshBalance(){
  const {data:{user}}=await supabaseClient.auth.getUser();
  if(!user)return;
@@ -913,6 +1150,8 @@ async function resetPersonalProgress(){
 }
 
 async function signOut(){
+ if(chatRealtimeChannel){await supabaseClient.removeChannel(chatRealtimeChannel);chatRealtimeChannel=null;}
+ chatCurrentUserId=null;activeChatId=null;activeChatOtherUserId=null;activeChatType=null;chatRows=[];
  await supabaseClient.auth.signOut();
  document.getElementById("auth").classList.remove("hidden");
  document.getElementById("game").classList.add("hidden");
