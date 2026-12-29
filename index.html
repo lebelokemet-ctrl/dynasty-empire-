@@ -159,6 +159,20 @@ button:disabled{opacity:.55}
 
 .owned-business-next-payment{display:block;margin-top:8px;padding:9px 11px;border:1px solid #665638;border-radius:9px;background:#20232b;color:#f0d18b;font-size:14px;line-height:1.4;font-weight:600}
 .owned-business-next-payment .countdown-value{font-variant-numeric:tabular-nums;color:#fff}
+
+.imperial-earnings-card{position:relative;isolation:isolate;overflow:hidden;min-height:270px;margin-top:18px;padding:25px 24px 20px;border-radius:30px;border:1px solid #8b806b;background:radial-gradient(ellipse at 12% 18%,rgba(226,214,185,.9),transparent 38%),linear-gradient(118deg,#aaa18e 0%,#4a4643 30%,#17171c 65%,#08090d 100%);box-shadow:0 18px 42px #0008;color:#fff}
+.imperial-earnings-card:before{content:"";position:absolute;z-index:-1;width:230px;height:260px;left:16%;top:-38px;border-radius:48%;background:linear-gradient(145deg,#e7dfca55,#77736b18);transform:rotate(-18deg)}
+.imperial-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.imperial-tier{font-size:clamp(23px,5vw,34px);font-weight:700;letter-spacing:1px}.imperial-tier-sub{font-size:17px;color:#eee;margin-top:4px}
+.imperial-mark{width:54px;height:54px;display:grid;place-items:center;border-radius:50%;background:#ffffff20;font-size:26px}
+.imperial-balance-label{margin-top:35px;color:#eee;font-size:16px}.imperial-balance{font-size:clamp(30px,7vw,48px);font-weight:750;letter-spacing:-1px;line-height:1.15;margin:8px 0 24px;overflow-wrap:anywhere}
+.imperial-card-footer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:end}.imperial-card-caption{font-size:12px;color:#ddd;letter-spacing:.8px}.imperial-card-holder{font-size:16px;font-weight:700;letter-spacing:1px;margin-top:5px;overflow-wrap:anywhere}
+.earnings-panel{margin-top:16px;padding:17px;background:#15171d;border:1px solid #4c4b48;border-radius:20px}.earnings-panel h3{margin:0 0 12px;color:#e2c47f;font-size:19px}
+.earnings-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.earnings-stat{min-width:0;padding:13px;background:#20232b;border:1px solid #383b43;border-radius:13px}
+.earnings-stat-label{font-size:11px;letter-spacing:.5px;color:#aeb0b7}.earnings-stat-value{font-size:19px;font-weight:700;margin-top:7px;overflow-wrap:anywhere}
+.earnings-payment-list{display:grid;gap:9px;margin-top:13px}.earnings-payment-row{padding:12px;background:#1b1e25;border:1px solid #373a43;border-radius:12px}.earnings-payment-row strong{display:block;overflow-wrap:anywhere}
+.earnings-payment-row .small{margin-top:5px;line-height:1.45}.earnings-countdown{color:#f0d18b;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+@media(max-width:380px){.imperial-earnings-card{padding:20px 17px;min-height:245px}.earnings-summary-grid{grid-template-columns:1fr}.imperial-card-footer{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -184,19 +198,26 @@ button:disabled{opacity:.55}
   <p class="small" id="playerLabel">Player</p>
   <button class="secondary" style="max-width:130px;margin-top:0" onclick="signOut()">SIGN OUT</button>
  </div>
- <div class="card page-section page-active" data-page="home">
-  <div class="small">YOUR VIRTUAL BALANCE</div>
-  <div class="balance" id="balance">Loading…</div>
-  <div class="small">Fictional game currency only</div>
-  <div class="home-actions">
-   <button type="button" onclick="showPage('bank')">BANK & TRANSFERS</button>
-   <button type="button" onclick="showPage('market')">EXPLORE MARKET</button>
-   <button type="button" onclick="showPage('portfolio')">MY PORTFOLIO</button>
-   <button type="button" onclick="showPage('empire')">MY EMPIRE</button>
-   <button type="button" onclick="showPage('help')">HELP CENTRE & PAYMENT GUIDE</button>
-   <button type="button" id="homeMessengerButton" onclick="showPage('messenger')">DYNASTY MESSENGER <span id="homeMessengerUnread" class="home-messenger-badge hidden">0</span></button>
+ <section class="page-section page-active" data-page="home">
+  <h1 class="page-heading" style="font-size:34px;margin:22px 0 12px">Earnings</h1>
+  <div class="imperial-earnings-card">
+   <div class="imperial-card-top"><div><div class="imperial-tier">IMPERIAL</div><div class="imperial-tier-sub">Dynasty Tier</div></div><div class="imperial-mark">♛</div></div>
+   <div class="imperial-balance-label">Balance</div><div class="imperial-balance" id="balance">Loading…</div>
+   <div class="imperial-card-footer"><div><div class="imperial-card-caption">HOLDER</div><div class="imperial-card-holder" id="imperialHolder">DYNASTY PLAYER</div></div><div><div class="imperial-card-caption">ACCOUNT</div><div class="imperial-card-holder">DYNASTY</div></div></div>
   </div>
- </div>
+  <div class="earnings-panel"><h3>YOUR INCOME OVERVIEW</h3>
+   <div class="earnings-summary-grid">
+    <div class="earnings-stat"><div class="earnings-stat-label">BUSINESS INCOME / HOUR</div><div class="earnings-stat-value" id="earningsBusinessHourly">R0</div></div>
+    <div class="earnings-stat"><div class="earnings-stat-label">SHARE DIVIDENDS / HOUR</div><div class="earnings-stat-value" id="earningsShareHourly">R0</div></div>
+   </div>
+   <div class="earnings-payment-list" id="earningsPaymentList"><div class="small">Calculating your next payments…</div></div>
+  </div>
+  <div class="home-actions">
+   <button type="button" onclick="showPage('bank')">BANK & TRANSFERS</button><button type="button" onclick="showPage('market')">EXPLORE MARKET</button>
+   <button type="button" onclick="showPage('portfolio')">MY PORTFOLIO</button><button type="button" onclick="showPage('empire')">MY EMPIRE</button>
+   <button type="button" onclick="showPage('help')">HELP CENTRE & PAYMENT GUIDE</button><button type="button" id="homeMessengerButton" onclick="showPage('messenger')">DYNASTY MESSENGER <span id="homeMessengerUnread" class="home-messenger-badge hidden">0</span></button>
+  </div>
+ </section>
  <div class="card page-section" data-page="home" style="margin-top:14px">
   <div class="gold"><strong>DYNASTY SAVINGS ACCOUNT</strong></div>
   <div class="small" style="margin-top:10px">YOUR SAVINGS BALANCE</div>
@@ -528,6 +549,57 @@ async function loadMoneyHistory(){
  };
  render(sentArea,sent,"sent");render(incomeArea,received,"income");
 }
+
+let earningsCountdownTimer=null;
+function formatEarningsCountdown(ms){const total=Math.max(0,Math.ceil(ms/1000));const h=Math.floor(total/3600),m=Math.floor((total%3600)/60),sec=total%60;return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0");}
+function renderEarningsCountdowns(){const area=document.getElementById("earningsPaymentList");if(!area)return;const now=Date.now();area.querySelectorAll("[data-earnings-due]").forEach(el=>{const remaining=Number(el.dataset.earningsDue||0)-now;const timer=el.querySelector(".earnings-countdown");if(timer)timer.textContent=remaining<=0?"PAYMENT DUE":formatEarningsCountdown(remaining);});}
+async function loadEarningsOverview(username){
+ const area=document.getElementById("earningsPaymentList");if(!area)return;
+ document.getElementById("imperialHolder").textContent=String(username||"DYNASTY PLAYER").toUpperCase();
+ const {data:{user}}=await supabaseClient.auth.getUser();if(!user)return;
+ const [businessRes,linksRes,shareRes,companyRes,allShareRes]=await Promise.all([
+  supabaseClient.from("player_businesses").select("id,last_collected_at,performance,business_inventory(name,income_per_hour)").eq("user_id",user.id),
+  supabaseClient.from("company_businesses").select("company_id,player_business_id,player_businesses(id,last_collected_at,performance,business_inventory(name,income_per_hour))"),
+  supabaseClient.from("company_shareholders").select("company_id,shares").eq("user_id",user.id).gt("shares",0),
+  supabaseClient.from("player_companies").select("id,company_name,dividend_rate"),
+  supabaseClient.from("company_shareholders").select("company_id,shares")
+ ]);
+ for(const result of [businessRes,linksRes,shareRes,companyRes,allShareRes])if(result.error){area.textContent="Could not calculate earnings: "+result.error.message;return;}
+ const links=linksRes.data||[],shareRows=shareRes.data||[],companies=companyRes.data||[],allShares=allShareRes.data||[];
+ const linkedIds=new Set(links.map(l=>String(l.player_business_id)));
+ let directHourly=0,shareHourly=0;const payments=[];
+ for(const entry of businessRes.data||[]){
+  if(linkedIds.has(String(entry.id)))continue;
+  const amount=Number(entry.business_inventory?.income_per_hour||0)*Number(entry.performance||100)/100;
+  directHourly+=amount;
+  payments.push({title:(entry.business_inventory?.name||"Business")+" — business income",amount,due:new Date(entry.last_collected_at||Date.now()).getTime()+3600000,kind:"Business payment"});
+ }
+ for(const holding of shareRows){
+  const company=companies.find(c=>String(c.id)===String(holding.company_id));if(!company)continue;
+  const totalShares=allShares.filter(x=>String(x.company_id)===String(holding.company_id)).reduce((sum,x)=>sum+Number(x.shares||0),0);
+  if(totalShares<=0)continue;
+  for(const link of links.filter(l=>String(l.company_id)===String(holding.company_id))){
+   const business=link.player_businesses;if(!business)continue;
+   const amount=Number(business.business_inventory?.income_per_hour||0)*Number(business.performance||100)/100*Number(company.dividend_rate??100)/100*Number(holding.shares||0)/totalShares;
+   shareHourly+=amount;
+   payments.push({title:company.company_name+" — shareholder dividend",amount,due:new Date(business.last_collected_at||Date.now()).getTime()+3600000,kind:"Estimated share payment"});
+  }
+ }
+ document.getElementById("earningsBusinessHourly").textContent=money(Math.floor(directHourly))+"/hr";
+ document.getElementById("earningsShareHourly").textContent=money(Math.floor(shareHourly))+"/hr";
+ area.innerHTML="";
+ if(!payments.length){area.innerHTML='<div class="small">No business or share payments found yet. Your payment estimates will appear here when you own businesses or company shares.</div>';return;}
+ payments.sort((a,b)=>a.due-b.due);
+ payments.forEach(payment=>{
+  const row=document.createElement("div");row.className="earnings-payment-row";row.dataset.earningsDue=String(payment.due);
+  const title=document.createElement("strong");title.textContent=payment.title;
+  const amount=document.createElement("div");amount.className="small";amount.textContent="Estimated payment: "+money(Math.floor(payment.amount));
+  const kind=document.createElement("div");kind.className="small";kind.textContent=payment.kind+" • estimated hourly amount";
+  const timer=document.createElement("div");timer.className="earnings-countdown";timer.textContent=formatEarningsCountdown(payment.due-Date.now());
+  row.append(title,amount,kind,timer);area.appendChild(row);
+ });
+ renderEarningsCountdowns();if(earningsCountdownTimer)clearInterval(earningsCountdownTimer);earningsCountdownTimer=setInterval(renderEarningsCountdowns,1000);
+}
 async function loadPlayer(){
  const {data:{user},error:userError}=await supabaseClient.auth.getUser();
  if(userError || !user){document.getElementById("auth").classList.remove("hidden");document.getElementById("game").classList.add("hidden");return;}
@@ -544,6 +616,7 @@ async function loadPlayer(){
  if(profileResult.error) showMessage("transferMessage","Could not load player profile: "+profileResult.error.message);
  const username=profileResult.data?.username || "Player";
  document.getElementById("playerLabel").textContent="Signed in as @"+username;
+  await loadEarningsOverview(username);
  document.getElementById("newUsername").value=profileResult.data?.username || "";
  if(walletResult.error) document.getElementById("balance").textContent="Unavailable";
  else if(walletResult.data) document.getElementById("balance").textContent=money(walletResult.data.balance);
