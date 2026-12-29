@@ -819,9 +819,17 @@ async function loadBusinessMarketplace(){
  const {data,error}=await supabaseClient.from("business_inventory").select("id,name,business_type,location,purchase_price,income_per_hour").order("purchase_price",{ascending:true});
  if(error){list.textContent="Could not load businesses: "+error.message;return;}
  if(!data?.length){list.textContent="No businesses are available yet.";return;}
+ const {data:{user}}=await supabaseClient.auth.getUser();
+ let ownedIds=new Set();
+ if(user){
+  const {data:owned,error:ownedError}=await supabaseClient.from("player_businesses").select("business_id").eq("user_id",user.id);
+  if(ownedError){list.textContent="Could not check your existing businesses: "+ownedError.message;return;}
+  ownedIds=new Set((owned||[]).map(entry=>Number(entry.business_id)));
+ }
  list.innerHTML="";
 
  data.forEach(business=>{
+  const isOwned=ownedIds.has(Number(business.id));
   const item=document.createElement("article");item.className="business-card";
   const img=document.createElement("img");img.className="business-photo";img.src=getBusinessPhoto(business.name,business.id);img.alt=business.name;img.loading="lazy";img.onerror=()=>{img.style.display="none";};
   const name=document.createElement("h4");name.textContent=business.name;
@@ -829,7 +837,9 @@ async function loadBusinessMarketplace(){
   const price=document.createElement("div");price.className="business-price";price.textContent=money(business.purchase_price);
   const income=document.createElement("div");income.className="business-meta";income.textContent="Minimum advertised income: "+money(business.income_per_hour)+" per hour";
   const maxIncome=document.createElement("div");maxIncome.className="business-meta";maxIncome.textContent="Maximum with excellent management: "+money(Math.floor(business.income_per_hour*1.6))+" per hour";
-  const btn=document.createElement("button");btn.textContent="BUY BUSINESS";btn.addEventListener("click",()=>purchaseBusiness(business.id,btn));
+  const btn=document.createElement("button");btn.textContent=isOwned?"ALREADY OWNED":"BUY BUSINESS";btn.disabled=isOwned;
+  if(isOwned){btn.classList.add("secondary");btn.title="You already own this business. Find it under My Businesses.";}
+  else btn.addEventListener("click",()=>purchaseBusiness(business.id,btn));
   item.append(img,name,meta,price,income,maxIncome,btn);list.appendChild(item);
  });
 }
@@ -907,12 +917,27 @@ async function manageBusiness(playerBusinessId,action,button){
  button.disabled=false;
 }
 async function purchaseBusiness(businessId,button){
- button.disabled=true;showMessage("businessMessage","Processing business purchase…");
- const {data,error}=await supabaseClient.rpc("purchase_business",{p_business_id:businessId});
- if(error)showMessage("businessMessage",error.message);
- else showMessage("businessMessage",data||"Business purchased successfully!");
- await Promise.all([refreshBalance(),loadMyBusinesses()]);
- button.disabled=false;
+ button.disabled=true;showMessage("businessMessage","Checking business ownership…");
+ try{
+  const {data:{user}}=await supabaseClient.auth.getUser();
+  if(!user)throw new Error("Please sign in before buying a business.");
+  const {data:owned,error:ownedError}=await supabaseClient.from("player_businesses").select("id").eq("user_id",user.id).eq("business_id",businessId).maybeSingle();
+  if(ownedError)throw ownedError;
+  if(owned){
+   showMessage("businessMessage","You already own this business. Find it under My Businesses.");
+   await loadBusinessMarketplace();
+   return;
+  }
+  showMessage("businessMessage","Processing business purchase…");
+  const {data,error}=await supabaseClient.rpc("purchase_business",{p_business_id:businessId});
+  if(error)throw error;
+  showMessage("businessMessage",data||"Business purchased successfully!");
+  await Promise.all([refreshBalance(),loadMyBusinesses(),loadBusinessMarketplace()]);
+ }catch(error){
+  showMessage("businessMessage","Purchase not completed: "+(error?.message||String(error)));
+ }finally{
+  button.disabled=false;
+ }
 }
 
 async function loadCompanyMarketplace(){
