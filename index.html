@@ -895,9 +895,9 @@ async function loadMyBusinesses(){
   details.append(name,info);
   const earnings=document.createElement("strong");earnings.className="owned-business-earnings";earnings.textContent=business.income_per_hour?money(Math.floor(business.income_per_hour*entry.performance/100))+"/hr":"";
   const nextPayment=document.createElement("div");nextPayment.className="owned-business-next-payment";
-  const lastCollected=entry.last_collected_at?new Date(entry.last_collected_at).getTime():Date.now();
-  nextPayment.dataset.nextPaymentAt=String(lastCollected+3600000);
-  nextPayment.innerHTML='NEXT PAYMENT IN <span class="countdown-value">01:00:00</span>';
+  const incomePerSecond=Number(business.income_per_hour||0)*Number(entry.performance||100)/3600;
+  nextPayment.dataset.incomePerSecond=String(incomePerSecond);
+  nextPayment.textContent="LIVE INCOME • "+money(incomePerSecond)+"/sec";
   heading.append(details,earnings,nextPayment);
   const renameWrap=document.createElement("div");renameWrap.className="business-rename";
   const renameLabel=document.createElement("label");renameLabel.textContent="BUSINESS DISPLAY NAME";
@@ -913,14 +913,9 @@ async function loadMyBusinesses(){
  const note=document.createElement("p");note.className="note";note.textContent="Advertised income is the starting minimum. Maintenance +15%, marketing +10%, and cost cutting −10%. Performance can reach 160%, which is 60% above advertised hourly income. Income now accumulates continuously, updates your balance live, and continues accruing while you are offline.";area.appendChild(note);
 }
 function updateBusinessPaymentCountdowns(){
- const now=Date.now();
  document.querySelectorAll(".owned-business-next-payment").forEach(el=>{
-  const remaining=Math.max(0,Number(el.dataset.nextPaymentAt||0)-now);
-  const totalSeconds=Math.ceil(remaining/1000);
-  const hours=Math.floor(totalSeconds/3600),minutes=Math.floor((totalSeconds%3600)/60),seconds=totalSeconds%60;
-  const value=el.querySelector(".countdown-value");
-  if(value)value.textContent=String(hours).padStart(2,"0")+":"+String(minutes).padStart(2,"0")+":"+String(seconds).padStart(2,"0");
-  el.firstChild.textContent=remaining===0?"PAYMENT DUE — ":"NEXT PAYMENT IN ";
+  const rate=Number(el.dataset.incomePerSecond||0);
+  el.textContent="LIVE INCOME • "+money(rate)+"/sec";
  });
 }
 if(!window.businessPaymentCountdownTimer){
