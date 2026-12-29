@@ -311,8 +311,8 @@ async function loadLoans(){
   const agreement=document.createElement("div");agreement.className="small";agreement.textContent=loan.agreement_type==="asset_recovery"?"Agreement: Asset recovery • Principal remaining: "+money(loan.principal_remaining):"Agreement: Penalty • Late fee: "+money(loan.late_fee_amount||0);
   const status=document.createElement("div");status.className="small";status.textContent="Status: "+(loan.status==="overdue"?"OVERDUE":loan.status);
   details.append(title,info,agreement,status);row.appendChild(details);
-  if(loan.status==="active"){
-   const btn=document.createElement("button");btn.type="button";btn.textContent="REPAY FULL BALANCE";btn.style.maxWidth="190px";btn.addEventListener("click",()=>repayLoan(loan.id,loan.remaining_amount,btn));row.appendChild(btn);
+  if(loan.status==="active"||loan.status==="overdue"){
+   const btn=document.createElement("button");btn.type="button";btn.textContent="REPAY OUTSTANDING BALANCE";btn.style.maxWidth="190px";btn.addEventListener("click",()=>repayLoan(loan.id,loan.remaining_amount,btn));row.appendChild(btn);
   }
   area.appendChild(row);
  });
