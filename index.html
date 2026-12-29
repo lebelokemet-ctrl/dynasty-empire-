@@ -243,8 +243,10 @@ button:disabled{opacity:.55}
    <p id="ceoMessageStatus" class="message" aria-live="polite"></p>
   </div>
   <div class="ceo-panel">
-   <h4>Decision approval centre</h4>
-   <p class="note">Future CEO proposals will appear here. Approving or rejecting a request records your decision; it will not execute a business action until the secure action system is added.</p>
+   <h4>CEO proposals and decision approval centre</h4>
+   <p class="note">Generate recommendations from verified company records. These are transparent rule-based proposals for now, not AI-generated reasoning. Approving a proposal records your decision only; it does not spend money or execute an action.</p>
+   <button id="generateCeoProposalsBtn" type="button" onclick="generateCeoProposals()">ASK CEO TO REVIEW COMPANY AND PROPOSE ACTIONS</button>
+   <p id="ceoProposalStatus" class="message" aria-live="polite"></p>
    <div id="ceoApprovalList"><p class="small">Choose a company to view requests.</p></div>
   </div>
  </div>
@@ -1144,10 +1146,24 @@ async function sendCeoMessage(){
  button.disabled=false;
 }
 
+async function generateCeoProposals(){
+ if(!selectedCeoCompanyId){showMessage("ceoProposalStatus","Choose a company first.");return;}
+ const button=document.getElementById("generateCeoProposalsBtn");
+ button.disabled=true;showMessage("ceoProposalStatus","Reviewing company records and preparing recommendations…");
+ const {data,error}=await supabaseClient.rpc("generate_company_ceo_proposals",{p_company_id:selectedCeoCompanyId});
+ if(error)showMessage("ceoProposalStatus","Could not generate proposals: "+error.message);
+ else{
+  showMessage("ceoProposalStatus",Number(data.new_proposals_created||0)+" new proposal(s) created. "+(data.notice||""));
+  await loadCeoApprovals();
+ }
+ button.disabled=false;
+}
+
 async function loadCeoApprovals(){
  const area=document.getElementById("ceoApprovalList");
+ if(!selectedCeoCompanyId){area.textContent="Choose a company to view requests.";return;}
  const {data,error}=await supabaseClient.from("ceo_approval_requests")
-  .select("id,category,title,details,requested_amount,status,decision_note,created_at")
+  .select("id,category,title,details,requested_amount,status,decision_note,created_at,proposal_origin,priority,expected_outcome,risk_assessment,evidence,proposed_action")
   .eq("company_id",selectedCeoCompanyId).order("created_at",{ascending:false}).limit(50);
  if(error){area.textContent="Could not load approval requests: "+error.message;return;}
  area.innerHTML="";
@@ -1156,26 +1172,33 @@ async function loadCeoApprovals(){
   const item=document.createElement("div");item.className="ceo-approval";
   const title=document.createElement("strong");title.textContent=request.title;
   const category=document.createElement("div");category.className="small";category.textContent=request.category+(request.requested_amount===null?"":" • Requested: "+money(request.requested_amount));
+  const origin=document.createElement("div");origin.className="small";origin.textContent=(request.proposal_origin==="ceo_rules"?"CEO proposal • Rules-based review":"Proposal • "+(request.proposal_origin||"manual"))+" • Priority: "+String(request.priority||"medium").toUpperCase();
   const details=document.createElement("p");details.className="note";details.textContent=request.details||"No additional details.";
-  const status=document.createElement("div");status.className="ceo-status";status.textContent=request.status.toUpperCase();
-  item.append(title,category,details,status);
+  item.append(title,category,origin,details);
+  if(request.expected_outcome){const outcome=document.createElement("p");outcome.className="business-meta";outcome.textContent="Expected outcome: "+request.expected_outcome;item.appendChild(outcome);}
+  if(request.risk_assessment){const risk=document.createElement("p");risk.className="business-meta";risk.textContent="Risks and limitations: "+request.risk_assessment;item.appendChild(risk);}
+  if(request.proposed_action){const action=document.createElement("p");action.className="business-meta";action.textContent="Recommended next step: "+request.proposed_action;item.appendChild(action);}
+  if(request.evidence&&Object.keys(request.evidence).length){const evidence=document.createElement("p");evidence.className="small";evidence.textContent="Recorded evidence: "+JSON.stringify(request.evidence);item.appendChild(evidence);}
+  const status=document.createElement("div");status.className="ceo-status";status.textContent=request.status.toUpperCase();item.appendChild(status);
+  if(request.decision_note){const note=document.createElement("p");note.className="small";note.textContent="Owner decision note: "+request.decision_note;item.appendChild(note);}
   if(request.status==="pending"){
+   const noteInput=document.createElement("textarea");noteInput.rows=2;noteInput.maxLength=1000;noteInput.placeholder="Optional decision note…";noteInput.style.width="100%";noteInput.style.marginTop="8px";
    const actions=document.createElement("div");actions.className="row";
-   const approve=document.createElement("button");approve.textContent="APPROVE";approve.addEventListener("click",()=>decideCeoApproval(request.id,"approved",approve));
-   const reject=document.createElement("button");reject.className="secondary";reject.textContent="REJECT";reject.addEventListener("click",()=>decideCeoApproval(request.id,"rejected",reject));
-   actions.append(approve,reject);item.appendChild(actions);
+   const approve=document.createElement("button");approve.textContent="APPROVE PROPOSAL";approve.addEventListener("click",()=>decideCeoApproval(request.id,"approved",approve,noteInput.value));
+   const reject=document.createElement("button");reject.className="secondary";reject.textContent="REJECT PROPOSAL";reject.addEventListener("click",()=>decideCeoApproval(request.id,"rejected",reject,noteInput.value));
+   item.append(noteInput,actions);actions.append(approve,reject);
   }
   area.appendChild(item);
  });
 }
 
-async function decideCeoApproval(requestId,status,button){
+async function decideCeoApproval(requestId,status,button,note){
  button.disabled=true;
- const {error}=await supabaseClient.from("ceo_approval_requests")
-  .update({status,decided_at:new Date().toISOString()})
-  .eq("id",requestId).eq("status","pending");
- if(error)showMessage("ceoMessageStatus","Could not record decision: "+error.message);
- else{showMessage("ceoMessageStatus","Your "+status+" decision has been recorded. No business action was executed.");await loadCeoApprovals();}
+ const {data,error}=await supabaseClient.rpc("decide_company_ceo_proposal",{
+  p_request_id:requestId,p_decision:status,p_note:note||null
+ });
+ if(error)showMessage("ceoProposalStatus","Could not record decision: "+error.message);
+ else{showMessage("ceoProposalStatus","Your "+status+" decision has been recorded. No business action was executed.");await Promise.all([loadCeoApprovals(),loadCeoBriefing(),loadCeoCompanyHistory()]);}
  button.disabled=false;
 }
 
