@@ -63,6 +63,16 @@ button:disabled{opacity:.55}
 .car .price{font-size:20px;font-weight:bold;margin:12px 0}
 .car button{margin-top:4px}
 .property-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:14px}.property-card{background:#171a21;border:1px solid #665638;border-radius:14px;padding:16px;overflow:hidden}.property-photo{display:block;width:calc(100% + 32px);height:170px;object-fit:cover;margin:-16px -16px 16px;background:#242832}.property-card h4{margin:0 0 7px;color:#f0d18b;font-size:17px}.property-price{font-size:20px;font-weight:bold;margin:12px 0}.property-meta{color:#aaa;font-size:13px}.business-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:14px}.business-card{background:#171a21;border:1px solid #665638;border-radius:14px;padding:16px;overflow:hidden}.business-photo{display:block;width:calc(100% + 32px);height:160px;object-fit:cover;margin:-16px -16px 16px;background:#242832}.business-card h4{margin:0 0 7px;color:#f0d18b;font-size:17px}.business-price{font-size:20px;font-weight:bold;margin:10px 0}.business-meta{color:#aaa;font-size:13px;line-height:1.5}.business-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.business-actions button{font-size:12px;padding:8px 10px}.wealth-card{background:#171a21;border:1px solid #665638;border-radius:14px;padding:15px;margin:10px 0}.wealth-total{font-size:25px;font-weight:bold;color:#d6b46a;margin:7px 0}.wealth-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.wealth-stat{background:#222630;padding:10px;border-radius:10px;min-width:0}.wealth-stat strong{display:block;margin-top:4px;overflow-wrap:anywhere}.rank-number{color:#d6b46a;font-weight:bold;margin-right:8px}
+.business-shortcut-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0 18px}
+.business-shortcut-grid .business-market-shortcut{margin:0;min-width:0;padding:11px 10px;gap:8px}
+.business-shortcut-grid .shortcut-icon{width:36px;height:36px;flex-basis:36px}
+.business-shortcut-grid .shortcut-arrow{font-size:20px}
+.empire-office-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0 18px}
+.empire-office-nav button{display:flex;align-items:center;gap:9px;min-height:48px;margin:0;padding:10px 12px;text-align:left;font-size:13px;border-radius:12px;background:#20242d;border:1px solid #3b414d;color:#f4f4f4}
+.empire-office-nav button span{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:#3b3324;color:#e3c47e;font-size:16px;flex:0 0 26px}
+#ceo [id^="office-"]{scroll-margin-top:18px}
+.office-notification{padding:12px;margin:8px 0;border:1px solid #343944;border-radius:12px;background:#1b1f27}
+.office-notification .small{margin-top:5px}
 </style>
 </head>
 <body>
@@ -147,7 +157,10 @@ button:disabled{opacity:.55}
  <div class="section page-section" data-page="businesses">
   <h3>My Businesses</h3>
   <p class="note">Your businesses and their current hourly earnings.</p>
-  <button type="button" class="business-market-shortcut" onclick="document.getElementById('businessMarketSection').scrollIntoView({behavior:'smooth',block:'start'})"><span class="shortcut-icon">▦</span><span><strong>Business Market</strong><small>Browse businesses available to buy</small></span><span class="shortcut-arrow">›</span></button>
+  <div class="business-shortcut-grid">
+   <button type="button" class="business-market-shortcut" onclick="document.getElementById('myBusinesses').scrollIntoView({behavior:'smooth',block:'start'})"><span class="shortcut-icon">▰</span><span><strong>My Businesses</strong><small>View and manage businesses you own</small></span><span class="shortcut-arrow">›</span></button>
+   <button type="button" class="business-market-shortcut" onclick="document.getElementById('businessMarketSection').scrollIntoView({behavior:'smooth',block:'start'})"><span class="shortcut-icon">▦</span><span><strong>Business Market</strong><small>Browse businesses available to buy</small></span><span class="shortcut-arrow">›</span></button>
+  </div>
   <div id="myBusinesses"><p class="small">Loading your businesses…</p></div>
   <div id="businessMessage" class="message" aria-live="polite"></div>
   <div id="businessMarketSection" class="business-market-section">
@@ -203,9 +216,18 @@ button:disabled{opacity:.55}
   <select id="ceoCompanySelect" style="width:100%;padding:14px;margin-top:10px;background:#171a21;border:1px solid #444;border-radius:9px;color:#fff;font-size:15px" onchange="loadSelectedCeoCompany()">
    <option value="">Loading your companies…</option>
   </select>
+  <div class="empire-office-nav" aria-label="Company office sections">
+   <button type="button" onclick="goOfficeSection('office-intelligence')"><span>▤</span>Intelligence</button>
+   <button type="button" onclick="goOfficeSection('office-recruitment')"><span>♙</span>CEO Hiring</button>
+   <button type="button" onclick="goOfficeSection('office-team')"><span>♟</span>Department Team</button>
+   <button type="button" onclick="goOfficeSection('office-messages')"><span>✉</span>Direct Messages</button>
+   <button type="button" onclick="goOfficeSection('office-notifications')"><span>♢</span>Notifications</button>
+   <button type="button" onclick="goOfficeSection('office-decisions')"><span>✓</span>Approvals & Tasks</button>
+   <button type="button" onclick="goOfficeSection('office-history')"><span>◷</span>Company History</button>
+  </div>
   <div id="ceoProfilePanel" class="ceo-panel"><p class="small">Loading CEO profile…</p></div>
-  <div class="ceo-panel">
-   <h4>CEO Chat</h4>
+  <div class="ceo-panel" id="office-messages">
+   <h4>CEO Chat & Direct Messages</h4>
    <p class="note">A private conversation with your appointed CEO. The CEO can advise and prepare proposals, but cannot execute company actions.</p>
    <div id="ceoChatLog" class="ceo-chat-log" role="log" aria-live="polite"><p class="small">Choose a company to start your conversation.</p></div>
    <div class="ceo-chat-composer">
@@ -215,8 +237,8 @@ button:disabled{opacity:.55}
    <p id="ceoMessageStatus" class="message" aria-live="polite"></p>
   </div>
 
-  <div class="ceo-panel">
-   <h4>Company management intelligence</h4>
+  <div class="ceo-panel" id="office-intelligence">
+   <h4>Company Intelligence</h4>
    <p class="note">A live, owner-only overview built from your company's actual game records. This is factual reporting, not an AI-generated CEO opinion.</p>
    <div id="ceoManagementSnapshot"><p class="small">Loading company performance…</p></div>
    <button type="button" class="secondary" onclick="loadCeoManagementSnapshot()">REFRESH COMPANY REPORT</button>
@@ -227,19 +249,19 @@ button:disabled{opacity:.55}
    <div id="ceoBriefingPanel"><p class="small">Preparing management briefing…</p></div>
    <button type="button" class="secondary" onclick="loadCeoBriefing()">REFRESH CEO BRIEFING</button>
   </div>
-  <div class="ceo-panel">
-   <h4>Permanent company history and CEO memory</h4>
+  <div class="ceo-panel" id="office-history">
+   <h4>Company History & CEO Memory</h4>
    <p class="note">A persistent archive of CEO instructions, manager discussions, leadership appointments and approval decisions. This history remains with the company when its CEO changes. It is a factual record, not AI-generated memory.</p>
    <div id="ceoCompanyHistory"><p class="small">Loading company history…</p></div>
    <button type="button" class="secondary" onclick="loadCeoCompanyHistory()">REFRESH COMPANY HISTORY</button>
   </div>
-  <div class="ceo-panel">
-   <h4>CEO recruitment and interviews</h4>
+  <div class="ceo-panel" id="office-recruitment">
+   <h4>CEO Recruitment & Hiring</h4>
    <p class="note">Review the candidates, read their interview summaries, negotiate a monthly salary and appoint the candidate who accepts your offer. Salaries are paid in game currency.</p>
    <div id="ceoCandidateList"><p class="small">Loading candidates…</p></div>
   </div>
-  <div class="ceo-panel">
-   <h4>Department management team</h4>
+  <div class="ceo-panel" id="office-team">
+   <h4>Department Management Team</h4>
    <p class="note">Build your management team. Each department has candidates with different experience levels and salary expectations. You personally approve every appointment or replacement.</p>
    <label class="small" for="managerDepartmentSelect">Choose a department</label>
    <select id="managerDepartmentSelect" style="width:100%;padding:14px;margin-top:10px;background:#171a21;border:1px solid #444;border-radius:9px;color:#fff;font-size:15px" onchange="loadDepartmentManagerCandidates();loadDepartmentManagerBriefing()">
@@ -259,8 +281,14 @@ button:disabled{opacity:.55}
    <textarea id="departmentManagerMessageInput" rows="3" maxlength="5000" placeholder="Write a message to this department manager…" style="width:100%;padding:14px;margin-top:12px;background:#171a21;border:1px solid #444;border-radius:9px;color:#fff;font-size:15px;resize:vertical"></textarea>
    <button id="departmentManagerSendBtn" type="button" onclick="sendDepartmentManagerMessage()">SEND MANAGER MESSAGE</button>
   </div>
-  <div class="ceo-panel">
-   <h4>CEO proposals and decision approval centre</h4>
+  <div class="ceo-panel" id="office-notifications">
+   <h4>Company Notifications Centre</h4>
+   <p class="note">A single feed of recorded company events, new messages and proposal decisions. This is an in-app activity feed, not push notifications.</p>
+   <div id="companyNotifications"><p class="small">Choose a company to load notifications.</p></div>
+   <button type="button" class="secondary" onclick="loadCompanyNotifications()">REFRESH NOTIFICATIONS</button>
+  </div>
+  <div class="ceo-panel" id="office-decisions">
+   <h4>Proposals & Decision Centre</h4>
    <p class="note">Generate recommendations from verified company records. These are transparent rule-based proposals for now, not AI-generated reasoning. Approval does not execute a business change. For supported proposals, you can separately create and track a management task.</p>
    <button id="generateCeoProposalsBtn" type="button" onclick="generateCeoProposals()">ASK CEO TO REVIEW COMPANY AND PROPOSE ACTIONS</button>
    <p id="ceoProposalStatus" class="message" aria-live="polite"></p>
@@ -815,7 +843,7 @@ async function loadSelectedCeoCompany(){
  const select=document.getElementById("ceoCompanySelect");
  if(!select || !select.value)return;
  selectedCeoCompanyId=Number(select.value);
- await Promise.all([loadCeoProfile(),loadCeoManagementSnapshot(),loadCeoBriefing(),loadCeoCompanyHistory(),loadCeoChat(),loadCeoApprovals(),loadCeoManagementTasks(),loadCeoCandidates(),loadDepartmentManagers(),loadDepartmentManagerCandidates(),loadDepartmentManagerBriefing(),loadDepartmentManagerChat()]);
+ await Promise.all([loadCeoProfile(),loadCeoManagementSnapshot(),loadCeoBriefing(),loadCeoCompanyHistory(),loadCeoChat(),loadCeoApprovals(),loadCeoManagementTasks(),loadCeoCandidates(),loadDepartmentManagers(),loadDepartmentManagerCandidates(),loadDepartmentManagerBriefing(),loadDepartmentManagerChat(),loadCompanyNotifications()]);
 }
 
 async function loadCeoBriefing(){
@@ -845,6 +873,36 @@ async function loadCeoBriefing(){
  area.appendChild(notice);
 }
 
+function goOfficeSection(id){
+ const target=document.getElementById(id);
+ if(target)target.scrollIntoView({behavior:"smooth",block:"start"});
+}
+async function loadCompanyNotifications(){
+ const area=document.getElementById("companyNotifications");
+ if(!area)return;
+ if(!selectedCeoCompanyId){area.textContent="Choose a company to view its activity.";return;}
+ area.textContent="Loading company activity…";
+ const [historyResult,approvalResult]=await Promise.all([
+  supabaseClient.rpc("get_company_management_history",{p_company_id:selectedCeoCompanyId,p_limit:40}),
+  supabaseClient.from("ceo_approval_requests").select("id,title,status,priority,created_at,decision_note").eq("company_id",selectedCeoCompanyId).order("created_at",{ascending:false}).limit(25)
+ ]);
+ if(historyResult.error&&approvalResult.error){area.textContent="Could not load company notifications.";return;}
+ const items=[];
+ (historyResult.data?.events||[]).forEach(event=>items.push({kind:event.event_type||"Company activity",title:event.summary||"Company activity recorded",created_at:event.created_at}));
+ (approvalResult.data||[]).forEach(item=>items.push({kind:"Proposal • "+String(item.status||"pending").replaceAll("_"," "),title:item.title||"Company proposal",created_at:item.created_at,detail:item.decision_note}));
+ items.sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
+ area.innerHTML="";
+ if(!items.length){area.innerHTML='<p class="small">No company notifications yet. New messages, appointments and proposal activity will appear here.</p>';return;}
+ items.slice(0,50).forEach(item=>{
+  const card=document.createElement("div");card.className="office-notification";
+  const title=document.createElement("strong");title.textContent=item.title;
+  const kind=document.createElement("div");kind.className="small";kind.textContent=String(item.kind).replaceAll("_"," ");
+  const time=document.createElement("div");time.className="small";time.textContent=item.created_at?new Date(item.created_at).toLocaleString():"Date not recorded";
+  card.append(title,kind,time);
+  if(item.detail){const detail=document.createElement("p");detail.className="small";detail.textContent=item.detail;card.appendChild(detail);}
+  area.appendChild(card);
+ });
+}
 async function loadCeoCompanyHistory(){
  const area=document.getElementById("ceoCompanyHistory");
  if(!area||!selectedCeoCompanyId)return;
