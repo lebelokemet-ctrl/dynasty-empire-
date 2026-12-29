@@ -59,27 +59,48 @@ button:disabled{opacity:.55}
 .office-subpage{display:none}.office-subpage.active{display:block}.office-subpage>.secondary{margin-bottom:12px}
 .office-notification{padding:12px;margin:8px 0;border:1px solid #343944;border-radius:12px;background:#1b1f27}
 .office-notification .small{margin-top:5px}
-.messenger-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:14px;margin-top:14px}
-.chat-panel{background:#171a21;border:1px solid #45403a;border-radius:14px;padding:13px;min-width:0}
-.chat-list{display:flex;flex-direction:column;gap:7px;max-height:460px;overflow:auto}
-.chat-list-item{width:100%;margin:0;padding:11px;text-align:left;background:#222630;color:#fff;border:1px solid #383e49;border-radius:11px}
-.chat-list-item.active{border-color:#d6b46a;background:#302b20}
+.messenger-page{margin-top:12px;background:#0b141a;border:1px solid #26343b;border-radius:18px;overflow:hidden;min-height:72vh}
+.messenger-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px;background:#075e54;color:#fff}
+.messenger-topbar h3{margin:0;font-size:20px}.messenger-topbar small{color:#d5eee9}
+.messenger-tools{padding:12px;background:#102229;border-bottom:1px solid #263b42}
+.messenger-tools details{background:#172d34;border-radius:10px;padding:10px;margin-top:7px}
+.messenger-tools summary{cursor:pointer;color:#d9eee9;font-weight:bold}
+.messenger-tools input{background:#0b1b21;border-color:#34515a}
+.messenger-tools button{background:#128c7e;color:white}
+.messenger-tools button.secondary{background:#263b42;border-color:#45616a}
+.messenger-layout{display:grid;grid-template-columns:minmax(220px,.78fr) minmax(0,1.5fr);gap:0;margin:0;min-height:520px}
+.chat-panel{background:#101d24;border:0;border-right:1px solid #293b42;border-radius:0;padding:13px;min-width:0}
+.chat-list{display:flex;flex-direction:column;gap:2px;max-height:620px;overflow:auto}
+.chat-list-item{width:100%;margin:0;padding:14px 10px;text-align:left;background:transparent;color:#fff;border:0;border-bottom:1px solid #29383e;border-radius:0}
+.chat-list-item.active{background:#1c333a;border-color:#35535a}
 .chat-list-item strong,.chat-list-item small{display:block;overflow-wrap:anywhere}
-.chat-list-item small{color:#aaa;margin-top:4px;font-weight:normal}
-.chat-window{display:flex;flex-direction:column;min-height:440px}
-.chat-window-head{padding-bottom:10px;border-bottom:1px solid #343944}
-.chat-messages{display:flex;flex-direction:column;gap:9px;flex:1;min-height:260px;max-height:440px;overflow:auto;padding:12px 2px}
-.chat-bubble{max-width:88%;align-self:flex-start;background:#292e39;border:1px solid #3d4350;border-radius:13px 13px 13px 3px;padding:9px 11px;overflow-wrap:anywhere}
-.chat-bubble.mine{align-self:flex-end;background:#3b3324;border-color:#6c5935;border-radius:13px 13px 3px 13px}
-.chat-bubble .chat-meta{font-size:11px;color:#b7b7b7;margin-bottom:4px}
-.chat-bubble p{margin:0;white-space:pre-wrap;line-height:1.4}
-.chat-bubble button{width:auto;margin:7px 0 0;padding:5px 8px;font-size:11px;background:#242832;color:#ddd}
-.chat-compose{display:flex;gap:8px;align-items:flex-end;border-top:1px solid #343944;padding-top:10px}
-.chat-compose textarea{flex:1;min-width:0;min-height:46px;max-height:110px;resize:vertical;padding:12px;background:#101319;border:1px solid #444;border-radius:10px;color:#fff;font:inherit}
-.chat-compose button{width:auto;margin:0;padding:12px 15px}
+.chat-list-item strong{font-size:15px}.chat-list-item small{color:#9fb0b5;margin-top:5px;font-weight:normal}
+.chat-window{display:flex;flex-direction:column;min-height:520px;background-color:#0b171d;background-image:radial-gradient(#1b3038 0.7px,transparent .7px);background-size:18px 18px}
+.chat-window-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px;background:#1b3038;border-bottom:1px solid #29434b}
+.chat-window-head p{margin:4px 0 0}.chat-window-head>div{min-width:0}
+.chat-messages{display:flex;flex-direction:column;gap:8px;flex:1;min-height:300px;max-height:620px;overflow:auto;padding:16px 12px}
+.chat-bubble{max-width:84%;align-self:flex-start;background:#202c33;border:0;border-radius:3px 13px 13px 13px;padding:9px 12px;overflow-wrap:anywhere;box-shadow:0 1px 1px #0004}
+.chat-bubble.mine{align-self:flex-end;background:#005c4b;border-radius:13px 3px 13px 13px}
+.chat-bubble .chat-meta{font-size:11px;color:#b5c8c9;margin-bottom:5px}
+.chat-bubble p{margin:0;white-space:pre-wrap;line-height:1.45;color:#f4f7f7}
+.chat-bubble button{width:auto;margin:7px 0 0;padding:5px 8px;font-size:11px;background:#263b42;color:#ddd}
+.chat-compose{display:flex;gap:8px;align-items:flex-end;padding:11px;background:#17272e;border-top:1px solid #29434b}
+.chat-compose textarea{flex:1;min-width:0;min-height:44px;max-height:110px;resize:vertical;padding:12px 15px;background:#263940;border:0;border-radius:22px;color:#fff;font:inherit}
+.chat-compose button{width:auto;margin:0;padding:12px 18px;border-radius:22px;background:#128c7e;color:#fff}
 .chat-create-grid{display:grid;grid-template-columns:1fr;gap:8px}
 .chat-create-grid input{margin-top:7px}
-@media(max-width:600px){.messenger-layout{grid-template-columns:1fr}.chat-window{min-height:360px}.chat-messages{min-height:210px;max-height:330px}}
+.chat-back{display:none!important;width:auto!important;margin:0!important;padding:7px 10px!important;background:#263b42!important;color:#fff!important}
+@media(max-width:600px){
+ .messenger-page{margin-left:-2px;margin-right:-2px;border-radius:12px;min-height:70vh}
+ .messenger-layout{display:block;min-height:0}
+ .messenger-layout .chat-panel:first-child{display:block;border:0}
+ .messenger-layout .chat-window{display:none;min-height:68vh}
+ .messenger-page.chat-open .messenger-layout .chat-panel:first-child{display:none}
+ .messenger-page.chat-open .messenger-layout .chat-window{display:flex}
+ .messenger-page.chat-open .chat-back{display:block!important}
+ .chat-list{max-height:none}
+ .chat-messages{min-height:45vh;max-height:none}
+}
 </style>
 </head>
 <body>
@@ -216,55 +237,34 @@ button:disabled{opacity:.55}
   <p class="small">Money other players have sent to you.</p>
   <div id="incomeHistory"><p class="small">Loading income history…</p></div>
  </div>
-  <div class="section page-section" data-page="messenger">
-  <h3>Dynasty Messenger</h3>
-  <p class="note">Private player chats and group conversations. Use your in-game usernames. Do not share personal contact details, passwords or private information.</p>
-  <div class="chat-panel">
-   <h4>Start a private chat</h4>
-   <div class="chat-create-grid">
-    <input id="chatUsername" maxlength="20" autocomplete="off" placeholder="Player username">
-    <button type="button" id="startChatBtn" onclick="startPrivateChat()">START PRIVATE CHAT</button>
+  <div id="messengerPage" class="section page-section" data-page="messenger">
+  <div class="messenger-page">
+   <div class="messenger-topbar"><div><h3>Dynasty Messenger</h3><small>Private and group conversations</small></div><span aria-hidden="true">●</span></div>
+   <div class="messenger-tools">
+    <p class="note" style="margin:0 0 8px;color:#c3d7d9">Chat with other players using in-game usernames. Never share personal contact details, passwords or private information.</p>
+    <details><summary>＋ Start a private chat</summary><div class="chat-create-grid"><input id="chatUsername" maxlength="20" autocomplete="off" placeholder="Player username"><button type="button" id="startChatBtn" onclick="startPrivateChat()">START CHAT</button></div><p id="chatStartMessage" class="message" aria-live="polite"></p></details>
+    <details><summary>＋ Create a group chat</summary><div class="chat-create-grid"><input id="chatGroupName" maxlength="40" autocomplete="off" placeholder="Group name"><input id="chatGroupUsers" maxlength="500" autocomplete="off" placeholder="Usernames separated by commas"><button type="button" id="createGroupBtn" onclick="createPlayerGroup()">CREATE GROUP</button></div><p class="small">Up to 19 invited players. They must accept before joining.</p><p id="chatGroupMessage" class="message" aria-live="polite"></p></details>
+    <details><summary>Group invitations</summary><button type="button" class="secondary" onclick="loadChatInvites()">CHECK INVITES</button><div id="chatInvites"><p class="small">No invitations loaded yet.</p></div></details>
    </div>
-   <p id="chatStartMessage" class="message" aria-live="polite"></p>
-   <h4>Create a group</h4>
-   <div class="chat-create-grid">
-    <input id="chatGroupName" maxlength="40" autocomplete="off" placeholder="Group name">
-    <input id="chatGroupUsers" maxlength="500" autocomplete="off" placeholder="Usernames separated by commas">
-    <button type="button" id="createGroupBtn" class="secondary" onclick="createPlayerGroup()">CREATE GROUP CHAT</button>
-   </div>
-   <p class="small">You can add up to 19 other players to a group.</p>
-   <p id="chatGroupMessage" class="message" aria-live="polite"></p>
-  </div>
-  <div class="chat-panel" style="margin-top:12px">
-   <div class="row" style="align-items:center;justify-content:space-between">
-    <h4 style="margin:4px 0">Group invitations</h4>
-    <button type="button" class="secondary" style="width:auto;margin:0;padding:7px 10px" onclick="loadChatInvites()">CHECK INVITES</button>
-   </div>
-   <div id="chatInvites"><p class="small">No invitations loaded yet.</p></div>
-  </div>
-  <div class="messenger-layout">
-   <div class="chat-panel">
-    <div class="row" style="align-items:center;justify-content:space-between">
-     <h4 style="margin:4px 0">Your chats</h4>
-     <button type="button" class="secondary" style="width:auto;margin:0;padding:7px 10px" onclick="Promise.all([loadChatList(),loadChatInvites()])">REFRESH</button>
+   <div class="messenger-layout">
+    <div class="chat-panel">
+     <div class="row" style="align-items:center;justify-content:space-between"><h4 style="margin:4px 0">Chats</h4><button type="button" class="secondary" style="width:auto;margin:0;padding:7px 10px" onclick="Promise.all([loadChatList(),loadChatInvites()])">↻</button></div>
+     <div id="chatList" class="chat-list"><p class="small">Loading your chats…</p></div>
     </div>
-    <div id="chatList" class="chat-list"><p class="small">Loading your chats…</p></div>
-   </div>
-   <div class="chat-panel chat-window">
-    <div class="chat-window-head">
-     <strong id="activeChatTitle">Select a conversation</strong>
-     <p id="activeChatSubtitle" class="small">Your messages will appear here.</p>
-     <button type="button" id="blockChatBtn" class="secondary hidden" onclick="blockCurrentChatPlayer()">BLOCK PLAYER</button>
+    <div class="chat-panel chat-window">
+     <div class="chat-window-head">
+      <button type="button" class="chat-back" onclick="showChatList()">‹ CHATS</button>
+      <div style="flex:1;min-width:0"><strong id="activeChatTitle">Select a conversation</strong><p id="activeChatSubtitle" class="small">Your messages will appear here.</p></div>
+      <button type="button" id="blockChatBtn" class="secondary hidden" style="width:auto;margin:0;padding:7px 9px" onclick="blockCurrentChatPlayer()">BLOCK</button>
+     </div>
+     <div id="chatMessages" class="chat-messages" aria-live="polite"><p class="small">Choose a chat or start a new one.</p></div>
+     <div class="chat-compose"><textarea id="chatMessageInput" maxlength="2000" placeholder="Message" aria-label="Write a message" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendPlayerChatMessage()}"></textarea><button type="button" id="sendChatBtn" onclick="sendPlayerChatMessage()" aria-label="Send message">➤</button></div>
+     <p id="chatMessageStatus" class="message" aria-live="polite" style="padding:0 12px"></p>
     </div>
-    <div id="chatMessages" class="chat-messages" aria-live="polite"><p class="small">Choose a chat or start a new one.</p></div>
-    <div class="chat-compose">
-     <textarea id="chatMessageInput" maxlength="2000" placeholder="Write a message…" aria-label="Write a message"></textarea>
-     <button type="button" id="sendChatBtn" onclick="sendPlayerChatMessage()">SEND</button>
-    </div>
-    <p id="chatMessageStatus" class="message" aria-live="polite"></p>
    </div>
   </div>
  </div>
+>
   <div class="section page-section" data-page="settings">
   <h3>Settings</h3>
   <div class="business-card">
@@ -1028,6 +1028,7 @@ async function createPlayerGroup(){
 }
 
 async function openPlayerChat(chat){
+ document.getElementById("messengerPage")?.classList.add("chat-open");
  activeChatId=chat.conversation_id;
  activeChatType=chat.conversation_type;
  activeChatOtherUserId=chat.other_user_id||null;
@@ -1047,6 +1048,8 @@ async function openPlayerChat(chat){
  }else showMessage("chatMessageStatus","");
  await Promise.all([loadChatMessages(activeChatId),loadChatList()]);
 }
+
+function showChatList(){document.getElementById("messengerPage")?.classList.remove("chat-open");}
 
 async function loadChatMessages(conversationId){
  if(!conversationId||conversationId!==activeChatId)return;
