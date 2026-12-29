@@ -308,7 +308,7 @@ async function loadLoans(){
   const title=document.createElement("strong");title.textContent="Loan "+money(loan.original_amount);
   const info=document.createElement("div");info.className="small";
   info.textContent="Outstanding: "+money(loan.remaining_amount)+" • "+loan.interest_rate+"% interest • Due: "+new Date(loan.repayment_due_at).toLocaleString();
-  const agreement=document.createElement("div");agreement.className="small";agreement.textContent=loan.agreement_type==="asset_recovery"?"Agreement: Asset recovery • Principal remaining: "+money(loan.principal_remaining):"Agreement: Penalty • Late fee: "+money(loan.late_fee_amount||0);
+  const agreement=document.createElement("div");agreement.className="small";agreement.textContent=loan.agreement_type==="asset_recovery"?"Agreement: Asset recovery • Principal remaining: "+money(loan.principal_remaining):loan.agreement_type==="legacy"?"Agreement: Existing loan • Original terms retained":"Agreement: Penalty • Late fee: "+money(loan.late_fee_amount||0);
   const status=document.createElement("div");status.className="small";status.textContent="Status: "+(loan.status==="overdue"?"OVERDUE":loan.status);
   details.append(title,info,agreement,status);row.appendChild(details);
   if(loan.status==="active"||loan.status==="overdue"){
