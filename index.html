@@ -566,6 +566,8 @@ function startAutomaticIncomeCollection(){
    showMessage("businessMessage","Automatic income update: "+error.message);
    return;
   }
+  if(Number(data||0)>0)notifyPaymentReceived();
+  await checkNewShareholderPayouts();
   await Promise.all([
    refreshBalance(),
    loadMyBusinesses(),
@@ -664,9 +666,12 @@ async function loadPlayer(){
  document.getElementById("auth").classList.add("hidden");
  document.getElementById("game").classList.remove("hidden");
  showMessage("transferMessage","");
+ paymentSoundEnabled=(()=>{try{return localStorage.getItem("dynastyPaymentSoundEnabled")==="true";}catch(e){return false;}})();
+ const paymentButton=document.getElementById("paymentEffectsButton");if(paymentButton&&paymentSoundEnabled)paymentButton.textContent="PAYMENT SOUND ENABLED";
+ await primeSharePayoutBaseline();
  const incomeResult=await supabaseClient.rpc("collect_business_income");
  if(incomeResult.error) showMessage("businessMessage","Income update: "+incomeResult.error.message);
- else startAutomaticIncomeCollection();
+ else {if(Number(incomeResult.data||0)>0)notifyPaymentReceived();await checkNewShareholderPayouts();startAutomaticIncomeCollection();}
  const [profileResult,walletResult]=await Promise.all([
   supabaseClient.from("profiles").select("username").eq("id",user.id).maybeSingle(),
   supabaseClient.from("wallets").select("balance").eq("user_id",user.id).maybeSingle()
