@@ -70,7 +70,7 @@ button:disabled{opacity:.55}
 .empire-office-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0 18px}
 .empire-office-nav button{display:flex;align-items:center;gap:9px;min-height:48px;margin:0;padding:10px 12px;text-align:left;font-size:13px;border-radius:12px;background:#20242d;border:1px solid #3b414d;color:#f4f4f4}
 .empire-office-nav button span{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:#3b3324;color:#e3c47e;font-size:16px;flex:0 0 26px}
-#ceo [id^="office-"]{scroll-margin-top:18px}
+.office-subpage{display:none}.office-subpage.active{display:block}.office-subpage>.secondary{margin-bottom:12px}
 .office-notification{padding:12px;margin:8px 0;border:1px solid #343944;border-radius:12px;background:#1b1f27}
 .office-notification .small{margin-top:5px}
 </style>
@@ -209,6 +209,7 @@ button:disabled{opacity:.55}
   <div id="incomeHistory"><p class="small">Loading income history…</p></div>
  </div>
   <div class="section page-section" data-page="ceo">
+  <div id="ceoOfficeHome">
   <h3>CEO Office</h3>
   <p class="note">Your private company conversation and management tools.</p>
   <button type="button" class="secondary" onclick="showPage('empire')">BACK TO COMPANY EMPIRE</button>
@@ -217,15 +218,17 @@ button:disabled{opacity:.55}
    <option value="">Loading your companies…</option>
   </select>
   <div class="empire-office-nav" aria-label="Company office sections">
-   <button type="button" onclick="goOfficeSection('office-intelligence')"><span>▤</span>Intelligence</button>
-   <button type="button" onclick="goOfficeSection('office-recruitment')"><span>♙</span>CEO Hiring</button>
-   <button type="button" onclick="goOfficeSection('office-team')"><span>♟</span>Department Team</button>
-   <button type="button" onclick="goOfficeSection('office-messages')"><span>✉</span>Direct Messages</button>
-   <button type="button" onclick="goOfficeSection('office-notifications')"><span>♢</span>Notifications</button>
-   <button type="button" onclick="goOfficeSection('office-decisions')"><span>✓</span>Approvals & Tasks</button>
-   <button type="button" onclick="goOfficeSection('office-history')"><span>◷</span>Company History</button>
+   <button type="button" onclick="showOfficePage('intelligence')"><span>▤</span>Intelligence</button>
+   <button type="button" onclick="showOfficePage('recruitment')"><span>♙</span>CEO Hiring</button>
+   <button type="button" onclick="showOfficePage('team')"><span>♟</span>Department Team</button>
+   <button type="button" onclick="showOfficePage('messages')"><span>✉</span>Direct Messages</button>
+   <button type="button" onclick="showOfficePage('notifications')"><span>♢</span>Notifications</button>
+   <button type="button" onclick="showOfficePage('decisions')"><span>✓</span>Approvals & Tasks</button>
+   <button type="button" onclick="showOfficePage('history')"><span>◷</span>Company History</button>
   </div>
   <div id="ceoProfilePanel" class="ceo-panel"><p class="small">Loading CEO profile…</p></div>
+  </div>
+  <div class="office-subpage" id="officePageMessages"><button type="button" class="secondary" onclick="showOfficePage('home')">← BACK TO CEO OFFICE</button>
   <div class="ceo-panel" id="office-messages">
    <h4>CEO Chat & Direct Messages</h4>
    <p class="note">A private conversation with your appointed CEO. The CEO can advise and prepare proposals, but cannot execute company actions.</p>
@@ -237,6 +240,8 @@ button:disabled{opacity:.55}
    <p id="ceoMessageStatus" class="message" aria-live="polite"></p>
   </div>
 
+  </div>
+  <div class="office-subpage" id="officePageIntelligence"><button type="button" class="secondary" onclick="showOfficePage('home')">← BACK TO CEO OFFICE</button>
   <div class="ceo-panel" id="office-intelligence">
    <h4>Company Intelligence</h4>
    <p class="note">A live, owner-only overview built from your company's actual game records. This is factual reporting, not an AI-generated CEO opinion.</p>
@@ -249,17 +254,23 @@ button:disabled{opacity:.55}
    <div id="ceoBriefingPanel"><p class="small">Preparing management briefing…</p></div>
    <button type="button" class="secondary" onclick="loadCeoBriefing()">REFRESH CEO BRIEFING</button>
   </div>
+  </div>
+  <div class="office-subpage" id="officePageHistory"><button type="button" class="secondary" onclick="showOfficePage('home')">← BACK TO CEO OFFICE</button>
   <div class="ceo-panel" id="office-history">
    <h4>Company History & CEO Memory</h4>
    <p class="note">A persistent archive of CEO instructions, manager discussions, leadership appointments and approval decisions. This history remains with the company when its CEO changes. It is a factual record, not AI-generated memory.</p>
    <div id="ceoCompanyHistory"><p class="small">Loading company history…</p></div>
    <button type="button" class="secondary" onclick="loadCeoCompanyHistory()">REFRESH COMPANY HISTORY</button>
   </div>
+  </div>
+  <div class="office-subpage" id="officePageRecruitment"><button type="button" class="secondary" onclick="showOfficePage('home')">← BACK TO CEO OFFICE</button>
   <div class="ceo-panel" id="office-recruitment">
    <h4>CEO Recruitment & Hiring</h4>
    <p class="note">Review the candidates, read their interview summaries, negotiate a monthly salary and appoint the candidate who accepts your offer. Salaries are paid in game currency.</p>
    <div id="ceoCandidateList"><p class="small">Loading candidates…</p></div>
   </div>
+  </div>
+  <div class="office-subpage" id="officePageTeam"><button type="button" class="secondary" onclick="showOfficePage('home')">← BACK TO CEO OFFICE</button>
   <div class="ceo-panel" id="office-team">
    <h4>Department Management Team</h4>
    <p class="note">Build your management team. Each department has candidates with different experience levels and salary expectations. You personally approve every appointment or replacement.</p>
@@ -281,12 +292,16 @@ button:disabled{opacity:.55}
    <textarea id="departmentManagerMessageInput" rows="3" maxlength="5000" placeholder="Write a message to this department manager…" style="width:100%;padding:14px;margin-top:12px;background:#171a21;border:1px solid #444;border-radius:9px;color:#fff;font-size:15px;resize:vertical"></textarea>
    <button id="departmentManagerSendBtn" type="button" onclick="sendDepartmentManagerMessage()">SEND MANAGER MESSAGE</button>
   </div>
+  </div>
+  <div class="office-subpage" id="officePageNotifications"><button type="button" class="secondary" onclick="showOfficePage('home')">← BACK TO CEO OFFICE</button>
   <div class="ceo-panel" id="office-notifications">
    <h4>Company Notifications Centre</h4>
    <p class="note">A single feed of recorded company events, new messages and proposal decisions. This is an in-app activity feed, not push notifications.</p>
    <div id="companyNotifications"><p class="small">Choose a company to load notifications.</p></div>
    <button type="button" class="secondary" onclick="loadCompanyNotifications()">REFRESH NOTIFICATIONS</button>
   </div>
+  </div>
+  <div class="office-subpage" id="officePageDecisions"><button type="button" class="secondary" onclick="showOfficePage('home')">← BACK TO CEO OFFICE</button>
   <div class="ceo-panel" id="office-decisions">
    <h4>Proposals & Decision Centre</h4>
    <p class="note">Generate recommendations from verified company records. These are transparent rule-based proposals for now, not AI-generated reasoning. Approval does not execute a business change. For supported proposals, you can separately create and track a management task.</p>
@@ -300,7 +315,8 @@ button:disabled{opacity:.55}
    <div id="ceoManagementTasks"><p class="small">Choose a company to view tasks.</p></div>
   </div>
  </div>
-  <div class="section page-section" data-page="settings">
+    </div>
+<div class="section page-section" data-page="settings">
   <h3>Settings</h3>
   <div class="business-card">
    <h4>Personal Reset</h4>
@@ -873,9 +889,13 @@ async function loadCeoBriefing(){
  area.appendChild(notice);
 }
 
-function goOfficeSection(id){
- const target=document.getElementById(id);
- if(target)target.scrollIntoView({behavior:"smooth",block:"start"});
+function showOfficePage(page){
+ const home=document.getElementById("ceoOfficeHome");
+ if(home)home.style.display=page==="home"?"block":"none";
+ document.querySelectorAll("#ceo .office-subpage").forEach(section=>{
+  section.classList.toggle("active",section.id==="officePage"+page.charAt(0).toUpperCase()+page.slice(1));
+ });
+ window.scrollTo({top:0,behavior:"smooth"});
 }
 async function loadCompanyNotifications(){
  const area=document.getElementById("companyNotifications");
