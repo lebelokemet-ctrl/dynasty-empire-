@@ -245,8 +245,13 @@ button:disabled{opacity:.55}
   <button type="button" class="secondary" onclick="showPage('bank')">VIEW SAVINGS ACCOUNT</button>
  </div>
  <div class="section page-section" data-page="players">
-  <h2 class="page-heading">Players</h2><p class="note">Choose a player feature.</p>
-  <div class="hub-grid"><button class="secondary" onclick="showPage('players-profile')">MY PROFILE</button><button class="secondary" onclick="showPage('rankings')">DYNASTY RANKINGS</button><button class="secondary" onclick="showPage('player-search')">FIND PLAYERS</button></div>
+  <h2 class="page-heading">Players</h2><p class="note">See how players are doing across Dynasty Empire.</p>
+  <div class="hub-grid"><button class="secondary" onclick="showPage('players-profile')">MY PROFILE</button><button class="secondary" onclick="showPage('player-search')">FIND PLAYERS</button></div>
+  <div class="section" style="margin-top:18px">
+   <h3>Dynasty Rankings</h3>
+   <p class="note">Top players ranked by estimated net worth.</p>
+   <div id="playerRankings"><p class="small">Loading rankings…</p></div>
+  </div>
  </div>
  <div class="section page-section" data-page="players-profile">
   <button type="button" class="secondary" onclick="showPage('players')">‹ BACK TO PLAYERS</button>
@@ -256,13 +261,6 @@ button:disabled{opacity:.55}
   <input id="newUsername" maxlength="20" autocomplete="off" placeholder="Choose a username">
   <button id="saveUsernameBtn" type="button" onclick="changeUsername()">SAVE USERNAME</button>
   <p id="usernameMessage" class="message" aria-live="polite"></p>
-  </div>
- <div class="section page-section" data-page="rankings">
-  <button type="button" class="secondary" onclick="showPage('players')">‹ BACK TO PLAYERS</button>
-    <h3>Dynasty Rankings</h3>
-    <p class="note">Players ranked by estimated net worth: wallet + assets + company equity − active loans.</p>
-    <div id="playerRankings"><p class="small">Loading rankings…</p></div>
-   </div>
   </div>
  <div class="section page-section" data-page="player-search">
   <button type="button" class="secondary" onclick="showPage('players')">‹ BACK TO PLAYERS</button>
@@ -498,13 +496,13 @@ window.addEventListener("error",function(event){
  if(box) box.textContent="Startup error: "+(event.message||"Unknown JavaScript error")+" (line "+(event.lineno||"?")+")";
 });
 function showPage(page, options={}){
- const validPages=new Set(["home","bank","savings","loans","transfers","market","car-market","real-estate","portfolio","garage","properties","businesses","business-market","empire","companies","share-market","players","players-profile","rankings","player-search","messenger","settings","money-history","more","help"]);
+ const validPages=new Set(["home","bank","savings","loans","transfers","market","car-market","real-estate","portfolio","garage","properties","businesses","business-market","empire","companies","share-market","players","players-profile","player-search","messenger","settings","money-history","more","help"]);
  if(!validPages.has(page)) page="home";
  document.querySelectorAll("#game [data-page]").forEach(section=>{
   section.classList.toggle("page-active",section.dataset.page===page);
  });
  document.querySelectorAll(".bottom-nav [data-nav]").forEach(button=>{
-  const active=button.dataset.nav===page || (["bank","savings","loans","transfers","money-history"].includes(page)&&button.dataset.nav==="more") || (["car-market","real-estate","business-market"].includes(page)&&button.dataset.nav==="market") || (["businesses","portfolio","garage","properties","companies","share-market","players","players-profile","rankings","player-search","messenger","help","settings"].includes(page)&&button.dataset.nav==="more");
+  const active=button.dataset.nav===page || (["bank","savings","loans","transfers","money-history"].includes(page)&&button.dataset.nav==="more") || (["car-market","real-estate","business-market"].includes(page)&&button.dataset.nav==="market") || (["businesses","portfolio","garage","properties","companies","share-market","players","players-profile","player-search","messenger","help","settings"].includes(page)&&button.dataset.nav==="more");
   button.classList.toggle("active",active);
   if(active) button.setAttribute("aria-current","page");
   else button.removeAttribute("aria-current");
