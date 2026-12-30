@@ -599,6 +599,7 @@ function startAutomaticIncomeCollection(){
   if(Number(data||0)>0)notifyPaymentReceived();
   const {data:claimedAmount,error:claimError}=await supabaseClient.rpc("claim_my_shareholder_dividends");
   if(claimError)showMessage("companyMessage","Shareholder dividend collection: "+claimError.message);
+  else if(Number(claimedAmount||0)>0)showMessage("companyMessage","Shareholder dividends collected: "+money(claimedAmount)+".");
   await checkNewShareholderPayouts();
   await Promise.all([
    refreshBalance(),
@@ -703,6 +704,7 @@ async function loadPlayer(){
  else if(Number(incomeResult.data||0)>0)notifyPaymentReceived();
  const {data:claimedAmount,error:claimError}=await supabaseClient.rpc("claim_my_shareholder_dividends");
  if(claimError)showMessage("companyMessage","Shareholder dividend collection: "+claimError.message);
+ else if(Number(claimedAmount||0)>0)showMessage("companyMessage","Shareholder dividends collected: "+money(claimedAmount)+".");
  await checkNewShareholderPayouts();
  startAutomaticIncomeCollection();
  const [profileResult,walletResult]=await Promise.all([
