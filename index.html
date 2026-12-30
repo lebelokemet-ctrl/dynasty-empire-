@@ -220,6 +220,7 @@ button:disabled{opacity:.55}
    </div>
    <div class="earnings-payment-list" id="earningsPaymentList"><div class="small">Calculating your next payments…</div></div>
    <button type="button" id="paymentEffectsButton" class="secondary" onclick="enablePaymentEffects()">ENABLE PAYMENT SOUND & VIBRATION</button>
+   <button type="button" class="secondary" onclick="showPage('money-history')">VIEW FULL MONEY HISTORY</button>
   </div>
   <div class="home-actions">
    <button type="button" onclick="showPage('bank')">BANK & TRANSFERS</button><button type="button" onclick="showPage('market')">EXPLORE MARKET</button>
@@ -355,15 +356,23 @@ button:disabled{opacity:.55}
   <p id="transferMessage" class="message" aria-live="polite"></p>
  </div>
  <div class="section page-section" data-page="bank">
-  <h3>Transaction history</h3>
-  <p class="small">Money you have sent to other players.</p>
-  <div id="transactions"><p class="small">Loading transaction history…</p></div>
+  <h3>Money activity</h3>
+  <p class="small">View all money received and money spent in one organised place.</p>
+  <button type="button" class="secondary" onclick="showPage('money-history')">VIEW FULL MONEY HISTORY</button>
  </div>
- <div class="section page-section" data-page="bank">
-  <h3>Income history</h3>
-  <p class="small">Money other players have sent to you.</p>
-  <div id="incomeHistory"><p class="small">Loading income history…</p></div>
- </div>
+ <section class="section page-section" data-page="money-history">
+  <button type="button" class="secondary" onclick="showPage('home')">‹ BACK TO HOME</button>
+  <h2 class="page-heading">Income & Expenses</h2>
+  <p class="small">Your latest recorded wallet activity, grouped by source.</p>
+  <div class="earnings-summary-grid">
+   <div class="earnings-stat"><div class="earnings-stat-label">TOTAL RECEIVED</div><div class="earnings-stat-value" id="historyTotalReceived">R0.00</div></div>
+   <div class="earnings-stat"><div class="earnings-stat-label">TOTAL SENT</div><div class="earnings-stat-value" id="historyTotalSent">R0.00</div></div>
+  </div>
+  <div class="section"><h3>Business income</h3><div id="historyBusiness"><p class="small">Loading…</p></div></div>
+  <div class="section"><h3>Shareholder income</h3><div id="historyDividends"><p class="small">Loading…</p></div></div>
+  <div class="section"><h3>Transfers received</h3><div id="historyReceived"><p class="small">Loading…</p></div></div>
+  <div class="section"><h3>Money sent / expenses</h3><div id="historySent"><p class="small">Loading…</p></div></div>
+ </section>
   <div id="messengerPage" class="section page-section" data-page="messenger">
   <div class="messenger-page">
    <div class="messenger-topbar"><div><h3>Dynasty Messenger <span id="messengerUnreadBadge" class="messenger-unread-badge hidden">0</span></h3><small>Private and group conversations</small></div><span aria-hidden="true">●</span></div>
@@ -421,7 +430,7 @@ window.addEventListener("error",function(event){
  if(box) box.textContent="Startup error: "+(event.message||"Unknown JavaScript error")+" (line "+(event.lineno||"?")+")";
 });
 function showPage(page, options={}){
- const validPages=new Set(["home","bank","market","real-estate","portfolio","businesses","business-market","empire","players","messenger","settings"]);
+ const validPages=new Set(["home","bank","market","real-estate","portfolio","businesses","business-market","empire","players","messenger","settings","money-history"]);
  if(!validPages.has(page)) page="home";
  document.querySelectorAll("#game [data-page]").forEach(section=>{
   section.classList.toggle("page-active",section.dataset.page===page);
@@ -608,36 +617,54 @@ function startAutomaticIncomeCollection(){
 }
 
 async function loadMoneyHistory(){
- const sentArea=document.getElementById("transactions");
- const incomeArea=document.getElementById("incomeHistory");
+ const areas={
+  business:document.getElementById("historyBusiness"),
+  dividends:document.getElementById("historyDividends"),
+  received:document.getElementById("historyReceived"),
+  sent:document.getElementById("historySent")
+ };
+ if(!areas.business)return;
  const {data,error}=await supabaseClient.rpc("get_my_money_history");
- if(error){
-  sentArea.textContent="Could not load transaction history: "+error.message;
-  incomeArea.textContent="Could not load income history: "+error.message;
-  return;
- }
- const sent=(data||[]).filter(item=>item.direction==="sent");
- const received=(data||[]).filter(item=>item.direction==="income"||item.direction==="dividend"||item.direction==="business_income");
- const render=(area,items,direction)=>{
+ if(error){Object.values(areas).forEach(area=>{if(area)area.textContent="Could not load money history: "+error.message;});return;}
+ const rows=data||[];
+ const groups={
+  business:rows.filter(item=>item.direction==="business_income"),
+  dividends:rows.filter(item=>item.direction==="dividend"),
+  received:rows.filter(item=>item.direction==="income"),
+  sent:rows.filter(item=>item.direction==="sent")
+ };
+ const receivedTotal=[...groups.business,...groups.dividends,...groups.received].reduce((sum,item)=>sum+Number(item.amount||0),0);
+ const sentTotal=groups.sent.reduce((sum,item)=>sum+Number(item.amount||0),0);
+ const receivedEl=document.getElementById("historyTotalReceived"),sentEl=document.getElementById("historyTotalSent");
+ if(receivedEl)receivedEl.textContent=money(receivedTotal);
+ if(sentEl)sentEl.textContent=money(sentTotal);
+ const render=(area,items,type)=>{
+  if(!area)return;
   area.innerHTML="";
-  if(!items.length){
-   area.innerHTML='<p class="small">'+(direction==="income"?"No business income, shareholder dividends or player payments received yet.":"You have not sent any player payments yet.")+'</p>';
-   return;
-  }
+  if(!items.length){area.innerHTML='<p class="small">No recorded transactions in this category yet.</p>';return;}
   items.forEach(item=>{
    const row=document.createElement("div");row.className="transaction";
    const details=document.createElement("div");
    const title=document.createElement("strong");
-   title.textContent=item.direction==="dividend"?"Shareholder dividend — "+item.sender_username:item.direction==="business_income"?"Business income — "+item.sender_username:direction==="income"?"Money received from @"+item.sender_username:"Money sent to @"+item.recipient_username;
+   let label="Money received";
+   if(type==="business")label="Business income — "+(item.sender_username||"Business");
+   else if(type==="dividends")label="Shareholder dividend — "+(item.sender_username||"Company");
+   else if(type==="received")label="Transfer received from @"+(item.sender_username||"Player");
+   else label="Transfer sent to @"+(item.recipient_username||"Player");
+   title.textContent=label;
    const info=document.createElement("div");info.className="small";
    info.textContent=new Date(item.created_at).toLocaleString();
    const amount=document.createElement("strong");
-   amount.textContent=(item.direction==="dividend"||item.direction==="business_income"||direction==="income"?"+":"−")+money(item.amount);
-   amount.className=(item.direction==="dividend"||item.direction==="business_income"||direction==="income")?"income-amount":"";
+   const incoming=type!=="sent";
+   amount.textContent=(incoming?"+":"−")+money(item.amount);
+   amount.className=incoming?"income-amount":"";
    details.append(title,info);row.append(details,amount);area.appendChild(row);
   });
  };
- render(sentArea,sent,"sent");render(incomeArea,received,"income");
+ render(areas.business,groups.business,"business");
+ render(areas.dividends,groups.dividends,"dividends");
+ render(areas.received,groups.received,"received");
+ render(areas.sent,groups.sent,"sent");
 }
 
 let earningsCountdownTimer=null;
@@ -662,7 +689,7 @@ async function loadEarningsOverview(username){
   if(linkedIds.has(String(entry.id)))continue;
   const amount=Number(entry.business_inventory?.income_per_hour||0)*(1+Number(entry.upgrade_level||0)*0.25)*Number(entry.performance||100)/100;
   directHourly+=amount;
-  payments.push({title:(entry.business_inventory?.name||"Business")+" — business income",amount,kind:"Continuous income • accrues every second"});
+  payments.push({title:(entry.business_inventory?.name||"Business")+" — business income",amount,kind:"Estimated hourly earnings • recorded when income is collected"});
  }
  for(const holding of shareRows){
   const company=companies.find(c=>String(c.id)===String(holding.company_id));if(!company)continue;
