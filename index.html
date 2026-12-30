@@ -1223,7 +1223,7 @@ async function buyCompanyShares(listingId,percentInput,button){
  button.disabled=false;
 }
 
-async async function deleteMyCompany(companyId,companyName,button){
+async function deleteMyCompany(companyId,companyName,button){
  const confirmed=window.confirm(
   "PERMANENTLY DELETE "+companyName+"?\\n\\nThis removes the company, all shareholder ownership records, active share listings, company treasury, financial history and unpaid shareholder payout records. Other shareholders will lose their recorded shares. Connected businesses will remain in their owners' accounts. This cannot be undone."
  );
