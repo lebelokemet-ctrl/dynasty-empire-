@@ -325,6 +325,12 @@ button:disabled{opacity:.55}
  <div class="section page-section" data-page="market">
   <h2 class="page-heading">Explore Dynasty</h2><p class="note">Choose a marketplace.</p>
   <div class="hub-grid"><button class="secondary" onclick="showPage('car-market')">CAR MARKET</button><button class="secondary" onclick="showPage('business-market')">BUSINESS MARKET</button><button class="secondary" onclick="showPage('real-estate')">REAL ESTATE</button></div>
+  <div class="section" style="margin-top:24px">
+   <h3>Your Businesses</h3>
+   <p class="note">Businesses you own, with their live earnings and management controls.</p>
+   <div id="myBusinesses"><p class="small">Loading your businesses…</p></div>
+   <div id="businessMessage" class="message" aria-live="polite"></div>
+  </div>
  </div>
  <div class="section page-section" data-page="car-market">
   <button type="button" class="secondary" onclick="showPage('market')">‹ BACK TO EXPLORE</button>
@@ -361,12 +367,7 @@ button:disabled{opacity:.55}
   <h3>Empire</h3>
   <p class="note">Your businesses and companies, together in one place.</p>
   <div class="hub-grid"><button class="secondary" onclick="showPage('companies')">COMPANY MARKETPLACE</button><button class="secondary" onclick="showPage('share-market')">SHARES MARKETPLACE</button></div>
-  <div class="section">
-   <h3>Your Businesses</h3>
-   <p class="note">All businesses you own appear here automatically. Manage their names, upgrades and operations below.</p>
-   <div id="myBusinesses"><p class="small">Loading your businesses…</p></div>
-   <div id="businessMessage" class="message" aria-live="polite"></div>
-  </div>
+
  </div>
  <div class="section page-section" data-page="companies">
   <button type="button" class="secondary" onclick="showPage('empire')">‹ BACK TO COMPANY EMPIRE</button>
