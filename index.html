@@ -420,8 +420,6 @@ window.addEventListener("error",function(event){
  const box=document.getElementById("authMessage");
  if(box) box.textContent="Startup error: "+(event.message||"Unknown JavaScript error")+" (line "+(event.lineno||"?")+")";
 });
-window.signIn = signIn;
-
 function showPage(page, options={}){
  const validPages=new Set(["home","bank","market","real-estate","portfolio","businesses","business-market","empire","players","messenger","settings"]);
  if(!validPages.has(page)) page="home";
@@ -451,7 +449,6 @@ if(initialPage){try{showPage(initialPage,{fromHistory:true});}catch(startupError
 const SUPABASE_URL = "https://paxupgituolmfxsqudqc.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_WgbVYvbfBdYa--Wd3kWFiQ_5r1lkyYm";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-window.signIn = signIn;
 
 const money = value => "R" + Number(value || 0).toLocaleString("en-ZA",{minimumFractionDigits:2,maximumFractionDigits:2});
 function showMessage(id,text){document.getElementById(id).textContent=text;}
