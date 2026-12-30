@@ -239,18 +239,27 @@ button:disabled{opacity:.55}
   <button type="button" class="secondary" onclick="showPage('bank')">VIEW SAVINGS ACCOUNT</button>
  </div>
  <div class="section page-section" data-page="players">
+  <h2 class="page-heading">Players</h2><p class="note">Choose a player feature.</p>
+  <div class="hub-grid"><button class="secondary" onclick="showPage('players-profile')">MY PROFILE</button><button class="secondary" onclick="showPage('rankings')">DYNASTY RANKINGS</button><button class="secondary" onclick="showPage('player-search')">FIND PLAYERS</button></div>
+ </div>
+ <div class="section page-section" data-page="players-profile">
+  <button type="button" class="secondary" onclick="showPage('players')">‹ BACK TO PLAYERS</button>
   <h3>Player Profile</h3>
   <p class="note">Choose a unique username so other players can find you. Use 3–20 letters, numbers or underscores.</p>
   <label for="newUsername" class="small">Your username</label>
   <input id="newUsername" maxlength="20" autocomplete="off" placeholder="Choose a username">
   <button id="saveUsernameBtn" type="button" onclick="changeUsername()">SAVE USERNAME</button>
   <p id="usernameMessage" class="message" aria-live="polite"></p>
-  <div class="section">
+  </div>
+ <div class="section page-section" data-page="rankings">
+  <button type="button" class="secondary" onclick="showPage('players')">‹ BACK TO PLAYERS</button>
     <h3>Dynasty Rankings</h3>
     <p class="note">Players ranked by estimated net worth: wallet + assets + company equity − active loans.</p>
     <div id="playerRankings"><p class="small">Loading rankings…</p></div>
    </div>
-  <div class="section">
+  </div>
+ <div class="section page-section" data-page="player-search">
+  <button type="button" class="secondary" onclick="showPage('players')">‹ BACK TO PLAYERS</button>
    <h3>Find Players</h3>
    <p class="note">Search by username. Only public usernames are shown.</p>
    <input id="playerSearchInput" maxlength="20" autocomplete="off" placeholder="Search players…" onkeydown="if(event.key==='Enter') searchPlayers()">
@@ -296,12 +305,22 @@ button:disabled{opacity:.55}
   <div id="loanList"><p class="small">Loading loans…</p></div>
  </div>
  <div class="section page-section" data-page="market">
+  <h2 class="page-heading">Explore Dynasty</h2><p class="note">Choose a marketplace.</p>
+  <div class="hub-grid"><button class="secondary" onclick="showPage('car-market')">CAR MARKET</button><button class="secondary" onclick="showPage('business-market')">BUSINESS MARKET</button><button class="secondary" onclick="showPage('real-estate')">REAL ESTATE</button></div>
+ </div>
+ <div class="section page-section" data-page="car-market">
+  <button type="button" class="secondary" onclick="showPage('market')">‹ BACK TO EXPLORE</button>
   <h3>Car marketplace</h3>
   <p class="note">Browse cars and buy them with fictional game currency. Purchases are recorded in your player garage.</p>
   <p id="marketMessage" class="message" aria-live="polite"></p>
   <div id="carList" class="car-grid"><p class="small">Loading cars…</p></div>
  </div>
  <div class="section page-section" data-page="portfolio">
+  <h2 class="page-heading">My Portfolio</h2><p class="note">Choose which assets you want to view.</p>
+  <div class="hub-grid"><button class="secondary" onclick="showPage('garage')">MY GARAGE</button><button class="secondary" onclick="showPage('properties')">MY PROPERTIES</button></div>
+ </div>
+ <div class="section page-section" data-page="garage">
+  <button type="button" class="secondary" onclick="showPage('portfolio')">‹ BACK TO PORTFOLIO</button>
   <h3>My garage</h3>
   <div id="garage"><p class="small">Loading your cars…</p></div>
  </div>
@@ -476,7 +495,7 @@ window.addEventListener("error",function(event){
  if(box) box.textContent="Startup error: "+(event.message||"Unknown JavaScript error")+" (line "+(event.lineno||"?")+")";
 });
 function showPage(page, options={}){
- const validPages=new Set(["home","bank","savings","loans","transfers","market","real-estate","portfolio","properties","businesses","owned-businesses","business-market","empire","companies","share-market","players","messenger","settings","money-history","more","help"]);
+ const validPages=new Set(["home","bank","savings","loans","transfers","market","car-market","real-estate","portfolio","garage","properties","businesses","owned-businesses","business-market","empire","companies","share-market","players","players-profile","rankings","player-search","messenger","settings","money-history","more","help"]);
  if(!validPages.has(page)) page="home";
  document.querySelectorAll("#game [data-page]").forEach(section=>{
   section.classList.toggle("page-active",section.dataset.page===page);
