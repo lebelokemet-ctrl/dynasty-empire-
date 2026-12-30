@@ -1801,5 +1801,37 @@ supabaseClient.auth.onAuthStateChange((event,session)=>{
 });
 loadPlayer();
 </script>
+
+<script>
+/* Independent authentication fallback: keeps sign-in available if the main game script fails before registering its handler. */
+(function(){
+ const button=document.getElementById("signInBtn");
+ const message=document.getElementById("authMessage");
+ if(!button||typeof window.supabase==="undefined"||typeof window.supabase.createClient!=="function") return;
+ if(typeof window.signIn==="function") return;
+ const client=window.supabase.createClient(
+  "https://paxupgituolmfxsqudqc.supabase.co",
+  "sb_publishable_WgbVYvbfBdYa--Wd3kWFiQ_5r1lkyYm"
+ );
+ window.signIn=async function(){
+  const email=document.getElementById("email")?.value.trim();
+  const password=document.getElementById("password")?.value;
+  if(!email||!password){if(message)message.textContent="Enter your email and password first.";return;}
+  button.disabled=true;
+  if(message)message.textContent="Signing in…";
+  try{
+   const {error}=await client.auth.signInWithPassword({email,password});
+   if(error) throw error;
+   if(message)message.textContent="Signed in. Opening your game…";
+   window.location.reload();
+  }catch(error){
+   if(message)message.textContent="Sign-in failed: "+(error?.message||String(error));
+  }finally{
+   button.disabled=false;
+  }
+ };
+ button.addEventListener("click",window.signIn);
+})();
+</script>
 </body>
 </html>
