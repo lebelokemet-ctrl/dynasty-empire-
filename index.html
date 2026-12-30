@@ -997,6 +997,10 @@ async function loadBusinessMarketplace(){
 }
 async function loadMyBusinesses(){
  const area=document.getElementById("myBusinesses");
+ // Do not rebuild the owned-business cards while the player is typing.
+ // The income refresh runs every 30 seconds; replacing the cards would erase an unsent CEO decision.
+ const focused=area?.contains(document.activeElement)?document.activeElement:null;
+ if(focused && (focused.tagName==="TEXTAREA" || (focused.tagName==="INPUT" && focused.type==="text"))) return;
  const [businessResult,companyLinksResult]=await Promise.all([
   supabaseClient.from("player_businesses").select("id,purchased_at,last_collected_at,performance,upgrade_level,custom_name,business_inventory(name,business_type,location,purchase_price,income_per_hour)").order("purchased_at",{ascending:false}),
   supabaseClient.from("company_businesses").select("player_business_id")
