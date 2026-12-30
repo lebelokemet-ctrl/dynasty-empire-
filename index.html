@@ -34,6 +34,14 @@ button:disabled{opacity:.55}
 .help-quick-questions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}.help-quick-questions button{margin:0;min-height:48px;white-space:normal;line-height:1.3}.help-results{display:grid;gap:12px;margin-top:16px}.help-answer{background:#171a21;border:1px solid #45403a;border-radius:13px;padding:15px;line-height:1.55}.help-answer h4{margin:0 0 8px;color:#f0d18b}.help-answer p,.help-answer li{color:#ddd;font-size:14px;line-height:1.55}.help-answer ul{padding-left:20px}.help-personal{padding:16px;margin-top:20px}@media(max-width:430px){.help-quick-questions{grid-template-columns:1fr}}
 .home-actions button{margin:0;background:#242832;color:#fff;border:1px solid #444;border-radius:16px}
 .hub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.home-next-step{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:18px 0;padding:16px;border:1px solid #34363d;border-radius:16px;background:#202229}
+.home-next-step .note{margin:5px 0 0}.home-next-step button{width:auto;min-width:145px;margin:0}
+.more-group{margin:18px 0;padding:15px;border:1px solid #34363d;border-radius:16px;background:#202229}
+.more-group h3{margin:0 0 8px;font-size:15px;color:#c8a96a}
+.more-link{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin:0;padding:13px 2px;text-align:left;background:transparent;border:0;border-bottom:1px solid #34363d;border-radius:0;color:#f5f5f5}
+.more-link:last-child{border-bottom:0}.more-link span:first-child{display:flex;flex-direction:column;gap:4px}
+.more-link small{font-size:12px;color:#a5a5a5}.more-link>span:last-child{font-size:22px;color:#c8a96a}
+@media(max-width:430px){.home-next-step{align-items:flex-start;flex-direction:column}.home-next-step button{width:100%}}
 .hub-grid button{margin:0;min-height:64px;border-radius:14px;white-space:normal;line-height:1.3}
 @media(max-width:380px){.hub-grid{grid-template-columns:1fr}}
 @media(max-width:430px){body{padding-left:14px;padding-right:14px;padding-bottom:156px}.bottom-nav{gap:5px;padding:7px}.nav-button{font-size:11px;min-height:50px}.nav-button .nav-icon{font-size:19px}.card{padding:18px}}
@@ -222,13 +230,11 @@ button:disabled{opacity:.55}
     <div class="earnings-stat"><div class="earnings-stat-label">SHARE DIVIDENDS / HOUR</div><div class="earnings-stat-value" id="earningsShareHourly">R0</div></div>
    </div>
    <div class="earnings-payment-list" id="earningsPaymentList"><div class="small">Calculating your next payments…</div></div>
-   <button type="button" id="paymentEffectsButton" class="secondary" onclick="enablePaymentEffects()">ENABLE PAYMENT SOUND & VIBRATION</button>
-   <button type="button" class="secondary" onclick="showPage('money-history')">VIEW FULL MONEY HISTORY</button>
+   <button type="button" class="secondary" onclick="showPage('money-history')">View income & expense history</button>
   </div>
-  <div class="home-actions">
-   <button type="button" onclick="showPage('bank')">BANK & TRANSFERS</button><button type="button" onclick="showPage('market')">EXPLORE MARKET</button>
-   <button type="button" onclick="showPage('portfolio')">MY PORTFOLIO</button><button type="button" onclick="showPage('empire')">MY EMPIRE</button>
-   <button type="button" id="homeMessengerButton" onclick="showPage('messenger')">DYNASTY MESSENGER <span id="homeMessengerUnread" class="home-messenger-badge hidden">0</span></button>
+  <div class="home-next-step">
+   <div><strong>What would you like to do?</strong><p class="note">Use the tabs below to navigate your empire.</p></div>
+   <button type="button" onclick="showPage('market')">Explore opportunities</button>
   </div>
  </section>
  <div class="card page-section" data-page="home" style="margin-top:14px">
@@ -471,15 +477,19 @@ button:disabled{opacity:.55}
  </div>
 <section class="section page-section" data-page="more">
   <h2 class="page-heading">More</h2>
-  <p class="note">All other Dynasty Empire features, neatly organised.</p>
-  <div class="hub-grid">
-   <button class="secondary" onclick="showPage('businesses')">BUSINESS CENTRE</button>
-   <button class="secondary" onclick="showPage('portfolio')">MY PORTFOLIO</button>
-   <button class="secondary" onclick="showPage('empire')">COMPANY EMPIRE</button>
-   <button class="secondary" onclick="showPage('players')">PLAYERS & RANKINGS</button>
-   <button class="secondary" onclick="showPage('messenger')">DYNASTY MESSENGER</button>
-   <button class="secondary" onclick="showPage('help')">HELP CENTRE</button>
-   <button class="secondary" onclick="showPage('settings')">SETTINGS</button>
+  <p class="note">Other areas of your Dynasty account.</p>
+  <div class="more-group"><h3>Manage your empire</h3>
+   <button class="more-link" onclick="showPage('businesses')"><span><strong>Businesses</strong><small>Manage businesses and find opportunities</small></span><span>›</span></button>
+   <button class="more-link" onclick="showPage('portfolio')"><span><strong>My assets</strong><small>View your cars and properties</small></span><span>›</span></button>
+   <button class="more-link" onclick="showPage('empire')"><span><strong>Companies & shares</strong><small>Manage companies and shareholdings</small></span><span>›</span></button>
+  </div>
+  <div class="more-group"><h3>Community</h3>
+   <button class="more-link" onclick="showPage('players')"><span><strong>Players</strong><small>Profile, rankings and player directory</small></span><span>›</span></button>
+   <button class="more-link" onclick="showPage('messenger')"><span><strong>Messages</strong><small>Chat with other players</small></span><span>›</span></button>
+  </div>
+  <div class="more-group"><h3>Help & preferences</h3>
+   <button class="more-link" onclick="showPage('help')"><span><strong>Help centre</strong><small>Learn how Dynasty Empire works</small></span><span>›</span></button>
+   <button class="more-link" onclick="showPage('settings')"><span><strong>Settings</strong><small>Account and game preferences</small></span><span>›</span></button>
   </div>
  </section>
 <nav class="bottom-nav" aria-label="Main navigation">
