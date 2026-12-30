@@ -501,7 +501,7 @@ function showPage(page, options={}){
   section.classList.toggle("page-active",section.dataset.page===page);
  });
  document.querySelectorAll(".bottom-nav [data-nav]").forEach(button=>{
-  const active=button.dataset.nav===page || (page==="business-market" && button.dataset.nav==="businesses");
+  const active=button.dataset.nav===page || (["savings","loans","transfers","money-history"].includes(page)&&button.dataset.nav==="bank") || (["car-market","real-estate","business-market"].includes(page)&&button.dataset.nav==="market") || (["businesses","owned-businesses","portfolio","garage","properties","empire","companies","share-market","players","players-profile","rankings","player-search","messenger","help","settings"].includes(page)&&button.dataset.nav==="more");
   button.classList.toggle("active",active);
   if(active) button.setAttribute("aria-current","page");
   else button.removeAttribute("aria-current");
