@@ -1686,6 +1686,7 @@ async function signIn(){
   setBusy(false);
  }
 }
+window.signIn = signIn;
 async function sendPasswordReset(){
  const email=document.getElementById("email").value.trim();
  if(!email){showMessage("authMessage","Enter the email address linked to your Dynasty Empire account first.");document.getElementById("email").focus();return;}
