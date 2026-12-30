@@ -449,6 +449,7 @@ if(initialPage){try{showPage(initialPage,{fromHistory:true});}catch(startupError
 const SUPABASE_URL = "https://paxupgituolmfxsqudqc.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_WgbVYvbfBdYa--Wd3kWFiQ_5r1lkyYm";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+window.dynastySupabaseClient = supabaseClient;
 
 const money = value => "R" + Number(value || 0).toLocaleString("en-ZA",{minimumFractionDigits:2,maximumFractionDigits:2});
 function showMessage(id,text){document.getElementById(id).textContent=text;}
@@ -723,6 +724,7 @@ async function loadPlayer(){
  startLiveBalanceTicker();
  await initPlayerMessenger(user.id);
 }
+window.loadDynastyPlayer = loadPlayer;
 async function loadLoans(){
  const area=document.getElementById("loanList");
  const {error:processError}=await supabaseClient.rpc("process_overdue_game_loans");
@@ -1809,7 +1811,7 @@ loadPlayer();
  const message=document.getElementById("authMessage");
  if(!button||typeof window.supabase==="undefined"||typeof window.supabase.createClient!=="function") return;
  if(typeof window.signIn==="function") return;
- const client=window.supabase.createClient(
+ const client=window.dynastySupabaseClient || window.supabase.createClient(
   "https://paxupgituolmfxsqudqc.supabase.co",
   "sb_publishable_WgbVYvbfBdYa--Wd3kWFiQ_5r1lkyYm"
  );
@@ -1820,10 +1822,14 @@ loadPlayer();
   button.disabled=true;
   if(message)message.textContent="Signing in…";
   try{
-   const {error}=await client.auth.signInWithPassword({email,password});
+   const {data,error}=await client.auth.signInWithPassword({email,password});
    if(error) throw error;
    if(message)message.textContent="Signed in. Opening your game…";
-   window.location.reload();
+   if(data?.session && typeof window.loadDynastyPlayer==="function"){
+    await window.loadDynastyPlayer();
+   }else{
+    window.location.reload();
+   }
   }catch(error){
    if(message)message.textContent="Sign-in failed: "+(error?.message||String(error));
   }finally{
