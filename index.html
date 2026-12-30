@@ -24,7 +24,7 @@ button:disabled{opacity:.55}
 .hidden{display:none}
 .page-section{display:none}
 .page-section.page-active{display:block}
-.bottom-nav{position:fixed;z-index:1000;left:50%;bottom:10px;transform:translateX(-50%);width:min(720px,calc(100% - 20px));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:9px;background:rgba(35,37,43,.97);border:1px solid #41434a;border-radius:22px;box-shadow:0 8px 30px #0009;backdrop-filter:blur(18px)}
+.bottom-nav{position:fixed;z-index:1000;left:50%;bottom:10px;transform:translateX(-50%);width:min(720px,calc(100% - 20px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:9px;background:rgba(35,37,43,.97);border:1px solid #41434a;border-radius:22px;box-shadow:0 8px 30px #0009;backdrop-filter:blur(18px)}
 .nav-button{margin:0;min-width:0;min-height:54px;padding:7px 4px;background:transparent;color:#92959d;border:0;border-radius:14px;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;white-space:nowrap}
 .nav-button .nav-icon{font-size:20px;line-height:1}
 .nav-button.active{background:#45474e;color:#fff}
@@ -472,7 +472,6 @@ button:disabled{opacity:.55}
   <h2 class="page-heading">More</h2>
   <p class="note">Other areas of your Dynasty account.</p>
   <div class="more-group"><h3>Manage your empire</h3>
-   <button class="more-link" onclick="showPage('empire')"><span><strong>Empire</strong><small>Your businesses, companies and shares</small></span><span>›</span></button>
    <button class="more-link" onclick="showPage('portfolio')"><span><strong>My assets</strong><small>View your cars and properties</small></span><span>›</span></button>
   </div>
   <div class="more-group"><h3>Community</h3>
@@ -488,6 +487,7 @@ button:disabled{opacity:.55}
   <button type="button" class="nav-button active" data-nav="home" onclick="showPage('home')"><span class="nav-icon">⌂</span><span>Home</span></button>
   <button type="button" class="nav-button" data-nav="bank" onclick="showPage('bank')"><span class="nav-icon">▣</span><span>Bank</span></button>
   <button type="button" class="nav-button" data-nav="market" onclick="showPage('market')"><span class="nav-icon">⌕</span><span>Explore</span></button>
+  <button type="button" class="nav-button" data-nav="empire" onclick="showPage('empire')"><span class="nav-icon">♛</span><span>Empire</span></button>
   <button type="button" class="nav-button" data-nav="more" onclick="showPage('more')"><span class="nav-icon">☰</span><span>More</span></button>
 
  </nav>
@@ -505,7 +505,7 @@ function showPage(page, options={}){
   section.classList.toggle("page-active",section.dataset.page===page);
  });
  document.querySelectorAll(".bottom-nav [data-nav]").forEach(button=>{
-  const active=button.dataset.nav===page || (["savings","loans","transfers","money-history"].includes(page)&&button.dataset.nav==="bank") || (["car-market","real-estate","business-market"].includes(page)&&button.dataset.nav==="market") || (["businesses","portfolio","garage","properties","empire","companies","share-market","players","players-profile","rankings","player-search","messenger","help","settings"].includes(page)&&button.dataset.nav==="more");
+  const active=button.dataset.nav===page || (["savings","loans","transfers","money-history"].includes(page)&&button.dataset.nav==="bank") || (["car-market","real-estate","business-market"].includes(page)&&button.dataset.nav==="market") || (["businesses","portfolio","garage","properties","companies","share-market","players","players-profile","rankings","player-search","messenger","help","settings"].includes(page)&&button.dataset.nav==="more");
   button.classList.toggle("active",active);
   if(active) button.setAttribute("aria-current","page");
   else button.removeAttribute("aria-current");
