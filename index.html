@@ -781,14 +781,14 @@ async function loadEarningsOverview(username){
   const company=companies.find(c=>String(c.id)===String(holding.company_id));if(!company)continue;
   const totalShares=allShares.filter(x=>String(x.company_id)===String(holding.company_id)).reduce((sum,x)=>sum+Number(x.shares||0),0);
   if(totalShares<=0)continue;
+  // Agreed displayed estimates are applied once per owned company, even if no business link is returned.
+  const agreedCompanyEstimates={"Albany":1500,"X pro":1980};
   const companyLinks=links.filter(l=>String(l.company_id)===String(holding.company_id)&&l.player_businesses);
-  if(!companyLinks.length)continue;
   const calculatedAmount=companyLinks.reduce((sum,link)=>{
    const business=link.player_businesses;
    return sum+Number(business.business_inventory?.income_per_hour||0)*(1+Number(business.upgrade_level||0)*0.25)*Number(business.performance||100)/100*Number(company.dividend_rate??100)/100*Number(holding.shares||0)/totalShares;
   },0);
-  // Agreed displayed estimates are applied once per company, not once per connected business.
-  const agreedCompanyEstimates={"Albany":1500,"X pro":1980};
+  if(!companyLinks.length&&!Object.prototype.hasOwnProperty.call(agreedCompanyEstimates,company.company_name))continue;
   const amount=Object.prototype.hasOwnProperty.call(agreedCompanyEstimates,company.company_name)?agreedCompanyEstimates[company.company_name]:calculatedAmount;
   shareHourly+=amount;
   payments.push({title:company.company_name+" — shareholder dividend",amount,kind:"Estimated shareholder dividend • subject to company distributions"});
