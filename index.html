@@ -334,23 +334,10 @@ button:disabled{opacity:.55}
   <h3>Business Centre</h3>
   <p class="note">Open a dedicated screen for each business activity.</p>
   <div class="hub-grid">
-   <button class="secondary" onclick="showPage('owned-businesses')">MY BUSINESSES</button>
    <button class="secondary" onclick="showPage('business-market')">BUSINESS MARKET</button>
    <button class="secondary" onclick="showPage('real-estate')">REAL ESTATE</button>
    <button class="secondary" onclick="showPage('empire')">COMPANY EMPIRE</button>
   </div>
- </div>
- <div class="section page-section" data-page="owned-businesses">
-  <button type="button" class="secondary" onclick="showPage('businesses')">‹ BACK TO BUSINESS CENTRE</button>
-  <h3>My Businesses</h3>
-  <p class="note">Your businesses and their current hourly earnings.</p>
-  <div class="business-shortcut-grid">
-   <button type="button" class="business-market-shortcut" onclick="document.getElementById('myBusinesses').scrollIntoView({behavior:'smooth',block:'start'})"><span class="shortcut-icon">▰</span><span><strong>My Businesses</strong><small>View and manage businesses you own</small></span><span class="shortcut-arrow">›</span></button>
-   <button type="button" class="business-market-shortcut" onclick="showPage('business-market')"><span class="shortcut-icon">▦</span><span><strong>Business Market</strong><small>Open the business marketplace</small></span><span class="shortcut-arrow">›</span></button>
-   <button type="button" class="business-market-shortcut" onclick="showPage('real-estate')"><span class="shortcut-icon">⌂</span><span><strong>Real Estate</strong><small>Explore properties and mansions</small></span><span class="shortcut-arrow">›</span></button>
-  </div>
-  <div id="myBusinesses"><p class="small">Loading your businesses…</p></div>
-  <div id="businessMessage" class="message" aria-live="polite"></div>
  </div>
  <div class="section page-section" data-page="business-market">
   <button type="button" class="secondary" onclick="showPage('businesses')">‹ BACK TO BUSINESSES</button>
@@ -359,9 +346,15 @@ button:disabled{opacity:.55}
   <div id="businessList" class="business-grid"><p class="small">Loading businesses…</p></div>
  </div>
  <div class="section page-section" data-page="empire">
-  <h3>Company Empire</h3>
-  <p class="note">Choose whether to manage companies or explore share listings.</p>
+  <h3>Empire</h3>
+  <p class="note">Your businesses and companies, together in one place.</p>
   <div class="hub-grid"><button class="secondary" onclick="showPage('companies')">COMPANY MARKETPLACE</button><button class="secondary" onclick="showPage('share-market')">SHARES MARKETPLACE</button></div>
+  <div class="section">
+   <h3>Your Businesses</h3>
+   <p class="note">All businesses you own appear here automatically. Manage their names, upgrades and operations below.</p>
+   <div id="myBusinesses"><p class="small">Loading your businesses…</p></div>
+   <div id="businessMessage" class="message" aria-live="polite"></div>
+  </div>
  </div>
  <div class="section page-section" data-page="companies">
   <button type="button" class="secondary" onclick="showPage('empire')">‹ BACK TO COMPANY EMPIRE</button>
@@ -507,13 +500,13 @@ window.addEventListener("error",function(event){
  if(box) box.textContent="Startup error: "+(event.message||"Unknown JavaScript error")+" (line "+(event.lineno||"?")+")";
 });
 function showPage(page, options={}){
- const validPages=new Set(["home","bank","savings","loans","transfers","market","car-market","real-estate","portfolio","garage","properties","businesses","owned-businesses","business-market","empire","companies","share-market","players","players-profile","rankings","player-search","messenger","settings","money-history","more","help"]);
+ const validPages=new Set(["home","bank","savings","loans","transfers","market","car-market","real-estate","portfolio","garage","properties","businesses","business-market","empire","companies","share-market","players","players-profile","rankings","player-search","messenger","settings","money-history","more","help"]);
  if(!validPages.has(page)) page="home";
  document.querySelectorAll("#game [data-page]").forEach(section=>{
   section.classList.toggle("page-active",section.dataset.page===page);
  });
  document.querySelectorAll(".bottom-nav [data-nav]").forEach(button=>{
-  const active=button.dataset.nav===page || (["savings","loans","transfers","money-history"].includes(page)&&button.dataset.nav==="bank") || (["car-market","real-estate","business-market"].includes(page)&&button.dataset.nav==="market") || (["businesses","owned-businesses","portfolio","garage","properties","empire","companies","share-market","players","players-profile","rankings","player-search","messenger","help","settings"].includes(page)&&button.dataset.nav==="more");
+  const active=button.dataset.nav===page || (["savings","loans","transfers","money-history"].includes(page)&&button.dataset.nav==="bank") || (["car-market","real-estate","business-market"].includes(page)&&button.dataset.nav==="market") || (["businesses","portfolio","garage","properties","empire","companies","share-market","players","players-profile","rankings","player-search","messenger","help","settings"].includes(page)&&button.dataset.nav==="more");
   button.classList.toggle("active",active);
   if(active) button.setAttribute("aria-current","page");
   else button.removeAttribute("aria-current");
