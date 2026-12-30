@@ -195,6 +195,7 @@ button:disabled{opacity:.55}
 
 .payment-effects-note{font-size:12px;color:#aeb0b7;margin-top:7px;line-height:1.4}
 .header-actions{display:flex;flex-direction:column;align-items:flex-end;gap:7px}.install-app-button{width:auto;margin:0;padding:9px 12px;border:1px solid #806b3d;border-radius:10px;background:#242832;color:#f0d18b;font-size:12px;white-space:nowrap}.install-app-button:active{transform:scale(.98)}@media(max-width:380px){.logo{font-size:21px;letter-spacing:2px}.install-app-button{font-size:11px;padding:8px 9px}}
+.ceo-inbox-panel{margin-top:16px;padding:14px;border:1px solid #806b3d;border-radius:13px;background:#171a20}.ceo-inbox-panel h4{margin:0 0 8px;color:#f0d18b;letter-spacing:1px}.ceo-inbox-content{display:grid;gap:9px}.ceo-inbox-content p{margin:0;line-height:1.5}.ceo-inbox-content label{font-size:11px;font-weight:800;letter-spacing:1px;color:#d9c28e}.ceo-inbox-content textarea{width:100%;min-height:100px;box-sizing:border-box;padding:11px;border:1px solid #555966;border-radius:9px;background:#101217;color:#f5f5f5;font:inherit;resize:vertical}.ceo-inbox-content button{width:100%;margin:0}
 </style>
 </head>
 <body>
@@ -1039,9 +1040,43 @@ async function loadMyBusinesses(){
    const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.addEventListener("click",()=>manageBusiness(entry.id,action,btn));controls.appendChild(btn);
   });
   const upgradeBtn=document.createElement("button");upgradeBtn.type="button";upgradeBtn.textContent=Number(entry.upgrade_level||0)>=5?"MAX UPGRADES (5/5)":"UPGRADE BUSINESS (R50,000)";upgradeBtn.disabled=Number(entry.upgrade_level||0)>=5;upgradeBtn.addEventListener("click",()=>upgradeBusiness(entry.id,upgradeBtn));controls.appendChild(upgradeBtn);
-  row.append(photo,heading,renameWrap,controls);area.appendChild(row);
+  const ceoPanel=document.createElement("section");ceoPanel.className="ceo-inbox-panel";
+  const ceoTitle=document.createElement("h4");ceoTitle.textContent="CEO INBOX";
+  const ceoIntro=document.createElement("p");ceoIntro.className="small";ceoIntro.textContent="Review a business challenge, write your decision and see how it affects performance.";
+  const ceoContent=document.createElement("div");ceoContent.className="ceo-inbox-content";ceoContent.textContent="Loading CEO situation…";
+  ceoPanel.append(ceoTitle,ceoIntro,ceoContent);row.append(photo,heading,renameWrap,controls,ceoPanel);area.appendChild(row);
+  loadCeoInbox(entry.id,ceoContent);
  });
  const note=document.createElement("p");note.className="note";note.textContent="Advertised income is the starting minimum. Each business can have 5 upgrades at R50,000 each; every upgrade adds 25% to base earning power. Maintenance +15%, marketing +10%, and cost cutting −10%. Performance can reach 160%. Income accrues continuously, updates your balance live, and continues while you are offline.";area.appendChild(note);
+}
+async function loadCeoInbox(playerBusinessId,container){
+ container.textContent="Loading CEO situation…";
+ const {data,error}=await supabaseClient.rpc("get_ceo_inbox",{p_player_business_id:playerBusinessId});
+ if(error){container.textContent="CEO Inbox unavailable: "+error.message;return;}
+ const item=Array.isArray(data)?data[0]:data;
+ if(!item){container.textContent="No business situation is available right now.";return;}
+ container.innerHTML="";
+ const title=document.createElement("strong");title.textContent=item.title||"Business situation";
+ const situation=document.createElement("p");situation.className="small";situation.textContent=item.situation||"Review the business and decide what to do.";
+ const stats=document.createElement("p");stats.className="small";stats.textContent="Current performance: "+Number(item.performance||100)+"% • Base income: "+money(Number(item.base_income_per_hour||0))+"/hr";
+ const label=document.createElement("label");label.textContent="YOUR CEO DECISION";
+ const solution=document.createElement("textarea");solution.rows=4;solution.maxLength=1200;solution.placeholder="Explain what you would do, why it addresses the problem, and how you would manage the cost and risk."; 
+ const hint=document.createElement("p");hint.className="small";hint.textContent="Write at least 30 characters. Your plan is evaluated against the situation.";
+ const submit=document.createElement("button");submit.type="button";submit.textContent="SUBMIT CEO DECISION";
+ const result=document.createElement("p");result.className="small";
+ submit.addEventListener('click',async()=>{
+  if(solution.value.trim().length<30){result.textContent="Please explain your decision in at least 30 characters.";return;}
+  submit.disabled=true;submit.textContent="EVALUATING…";result.textContent="";
+  const {data:out,error:submitError}=await supabaseClient.rpc("submit_ceo_solution",{p_case_id:item.id,p_solution:solution.value.trim()});
+  submit.disabled=false;submit.textContent="SUBMIT CEO DECISION";
+  if(submitError){result.textContent=submitError.message;return;}
+  const decision=Array.isArray(out)?out[0]:out;
+  const impact=Number(decision?.impact_percent||0);
+  result.textContent=(decision?.evaluation||"Decision evaluated.")+" Result: "+(impact>0?"+":"")+impact+"% income performance."; 
+  solution.disabled=true;submit.disabled=true;submit.textContent="DECISION RECORDED";
+  if(typeof loadMyBusinesses==="function")setTimeout(()=>loadMyBusinesses(),500);
+ });
+ container.append(title,situation,stats,label,solution,hint,submit,result);
 }
 function updateBusinessPaymentCountdowns(){
  document.querySelectorAll(".owned-business-next-payment").forEach(el=>{
