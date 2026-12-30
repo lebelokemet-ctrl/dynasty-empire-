@@ -1,0 +1,19 @@
+{
+  "name": "Dynasty Empire",
+  "short_name": "Dynasty Empire",
+  "description": "Build your business empire in Dynasty Empire.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090b10",
+  "theme_color": "#090b10",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
