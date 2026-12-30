@@ -720,7 +720,7 @@ async function loadMoneyHistory(){
    let label=item.description||"Money transaction";
    if(type==="business")label="Business income — "+(item.sender_username||"Business");
    else if(type==="dividends")label="Shareholder dividend — "+(item.sender_username||"Company");
-   else if(type==="received")label=item.description||("Money received from @"+(item.sender_username||"Player"));
+   else if(type==="received")label=(Number(item.transaction_id||0)>0?"Transfer received from @"+(item.sender_username||"Unknown player"):(item.description||"Income from game activity"));
    else if(type==="sent")label="Money sent to @"+(item.recipient_username||"Player");
    title.textContent=label;
    const info=document.createElement("div");info.className="small";
