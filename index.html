@@ -260,8 +260,17 @@ button:disabled{opacity:.55}
  </div>
  <div class="section page-section" data-page="bank">
   <h3>Dynasty Bank</h3>
+  <p class="note">Choose a service to open its own screen.</p>
+  <div class="hub-grid">
+   <button class="secondary" onclick="showPage('savings')">SAVINGS ACCOUNT</button>
+   <button class="secondary" onclick="showPage('loans')">LOANS</button>
+   <button class="secondary" onclick="showPage('transfers')">SEND MONEY</button>
+   <button class="secondary" onclick="showPage('money-history')">MONEY HISTORY</button>
+  </div>
   <div class="card" style="margin-top:12px"><div class="small">EVERYDAY BANK BALANCE</div><div class="balance" id="bankWalletBalance">Loading…</div></div>
-  <div class="card" style="margin-top:14px">
+  </div>
+ <div class="card page-section" data-page="savings" style="margin-top:14px">
+   <button type="button" class="secondary" onclick="showPage('bank')">‹ BACK TO BANK</button>
    <div class="gold"><strong>DYNASTY SAVINGS ACCOUNT</strong></div><div class="balance" id="savingsBalance">R0.00</div>
    <div class="small">Fixed interest rate: 5% per day · credited hourly</div>
    <p class="note">The account earns exactly 5% over each 24-hour period, compounded hourly. Interest for complete elapsed hours is added when your savings account is opened or used. Savings stay separate from your everyday wallet. The rate is permanent and the same for every player.</p>
@@ -269,6 +278,9 @@ button:disabled{opacity:.55}
    <div class="row"><button type="button" onclick="moveSavings('deposit')">DEPOSIT</button><button type="button" class="secondary" onclick="moveSavings('withdrawal')">WITHDRAW</button></div>
    <p id="savingsMessage" class="message" aria-live="polite"></p><h4>Savings activity</h4><div id="savingsHistory"><p class="small">Loading savings activity…</p></div>
   </div>
+  </div>
+ <div class="section page-section" data-page="loans">
+  <button type="button" class="secondary" onclick="showPage('bank')">‹ BACK TO BANK</button>
   <h3>Dynasty Bank — Loans</h3>
   <p class="note">You can have multiple active loans. New loans carry 2% interest, have a five-day repayment deadline, and a maximum of R5,000,000 per loan. Choose your overdue agreement before applying.</p>
   <label class="small" for="loanAgreement">Overdue-loan agreement</label>
@@ -294,6 +306,17 @@ button:disabled{opacity:.55}
   <div id="garage"><p class="small">Loading your cars…</p></div>
  </div>
  <div class="section page-section" data-page="businesses">
+  <h3>Business Centre</h3>
+  <p class="note">Open a dedicated screen for each business activity.</p>
+  <div class="hub-grid">
+   <button class="secondary" onclick="showPage('owned-businesses')">MY BUSINESSES</button>
+   <button class="secondary" onclick="showPage('business-market')">BUSINESS MARKET</button>
+   <button class="secondary" onclick="showPage('real-estate')">REAL ESTATE</button>
+   <button class="secondary" onclick="showPage('empire')">COMPANY EMPIRE</button>
+  </div>
+ </div>
+ <div class="section page-section" data-page="owned-businesses">
+  <button type="button" class="secondary" onclick="showPage('businesses')">‹ BACK TO BUSINESS CENTRE</button>
   <h3>My Businesses</h3>
   <p class="note">Your businesses and their current hourly earnings.</p>
   <div class="business-shortcut-grid">
@@ -311,14 +334,23 @@ button:disabled{opacity:.55}
   <div id="businessList" class="business-grid"><p class="small">Loading businesses…</p></div>
  </div>
  <div class="section page-section" data-page="empire">
-  <h3>Company Empire — Shareholder Marketplace</h3>
+  <h3>Company Empire</h3>
+  <p class="note">Choose whether to manage companies or explore share listings.</p>
+  <div class="hub-grid"><button class="secondary" onclick="showPage('companies')">COMPANY MARKETPLACE</button><button class="secondary" onclick="showPage('share-market')">SHARES MARKETPLACE</button></div>
+ </div>
+ <div class="section page-section" data-page="companies">
+  <button type="button" class="secondary" onclick="showPage('empire')">‹ BACK TO COMPANY EMPIRE</button>
+  <h3>Company Marketplace</h3>
   <p class="note">Create a company and receive 100% ownership. Browse companies created by other players.</p>
   <input id="companyName" maxlength="40" placeholder="Company name (3–40 characters)">
   <input id="companyDescription" maxlength="250" placeholder="Company description (optional)">
   <button id="createCompanyBtn" onclick="createCompany()">CREATE COMPANY</button>
   <p id="companyMessage" class="message" aria-live="polite"></p>
   <div id="companyList" class="business-grid"><p class="small">Loading companies…</p></div>
-  <h4>Shares available to buy</h4>
+  </div>
+ <div class="section page-section" data-page="share-market">
+  <button type="button" class="secondary" onclick="showPage('empire')">‹ BACK TO COMPANY EMPIRE</button>
+  <h3>Shares available to buy</h3>
   <div id="shareListingList" class="business-grid"><p class="small">Loading share listings…</p></div>
  </div>
  <div class="section page-section" data-page="help">
@@ -347,11 +379,13 @@ button:disabled{opacity:.55}
   <p id="propertyMessage" class="message" aria-live="polite"></p>
   <div id="propertyList" class="property-grid"><p class="small">Loading available properties…</p></div>
  </div>
- <div class="section page-section" data-page="portfolio">
+ <div class="section page-section" data-page="properties">
+  <button type="button" class="secondary" onclick="showPage('portfolio')">‹ BACK TO PORTFOLIO</button>
   <h3>My Properties</h3>
   <div id="myProperties"><p class="small">Loading your properties…</p></div>
  </div>
- <div class="section page-section" data-page="bank">
+ <div class="section page-section" data-page="transfers">
+  <button type="button" class="secondary" onclick="showPage('bank')">‹ BACK TO BANK</button>
   <h3>Transfer virtual money</h3>
   <input id="username" autocomplete="off" placeholder="Recipient's player username">
   <input id="amount" type="number" min="1" step="1" placeholder="Amount">
@@ -442,7 +476,7 @@ window.addEventListener("error",function(event){
  if(box) box.textContent="Startup error: "+(event.message||"Unknown JavaScript error")+" (line "+(event.lineno||"?")+")";
 });
 function showPage(page, options={}){
- const validPages=new Set(["home","bank","market","real-estate","portfolio","businesses","business-market","empire","players","messenger","settings","money-history","more","help"]);
+ const validPages=new Set(["home","bank","savings","loans","transfers","market","real-estate","portfolio","properties","businesses","owned-businesses","business-market","empire","companies","share-market","players","messenger","settings","money-history","more","help"]);
  if(!validPages.has(page)) page="home";
  document.querySelectorAll("#game [data-page]").forEach(section=>{
   section.classList.toggle("page-active",section.dataset.page===page);
