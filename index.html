@@ -1070,6 +1070,13 @@ async function loadCompanyMarketplace(){
    item.append(businessHeading,businessSelect,connectBtn);
    if(availableBusinesses.length===0){const noBusiness=document.createElement("div");noBusiness.className="small";noBusiness.textContent="No unassigned businesses available. Buy a business first, or connect it to another company.";item.appendChild(noBusiness);}
 
+   const deleteBtn=document.createElement("button");
+   deleteBtn.className="secondary";
+   deleteBtn.style.background="#4a2024";
+   deleteBtn.style.borderColor="#9b454b";
+   deleteBtn.textContent="DELETE THIS COMPANY";
+   deleteBtn.addEventListener("click",()=>deleteMyCompany(company.company_id,company.company_name,deleteBtn));
+   item.appendChild(deleteBtn);
   }
 
   // Only a current shareholder may see the controls for selling shares.
@@ -1217,7 +1224,28 @@ async function buyCompanyShares(listingId,percentInput,button){
  button.disabled=false;
 }
 
-async function createCompany(){
+async async function deleteMyCompany(companyId,companyName,button){
+ const confirmed=window.confirm(
+  "PERMANENTLY DELETE "+companyName+"?\\n\\nThis removes the company, all shareholder ownership records, active share listings, company treasury, financial history and unpaid shareholder payout records. Other shareholders will lose their recorded shares. Connected businesses will remain in their owners' accounts. This cannot be undone."
+ );
+ if(!confirmed)return;
+ button.disabled=true;
+ const oldText=button.textContent;
+ button.textContent="DELETING COMPANY…";
+ showMessage("companyMessage","Deleting "+companyName+"…");
+ try{
+  const {data,error}=await supabaseClient.rpc("delete_my_company",{p_company_id:companyId});
+  if(error)throw error;
+  showMessage("companyMessage",data||"Company deleted.");
+  await loadCompanyMarketplace();
+ }catch(error){
+  showMessage("companyMessage","Could not delete company: "+(error?.message||String(error)));
+  button.disabled=false;
+  button.textContent=oldText;
+ }
+}
+
+function createCompany(){
  const nameInput=document.getElementById("companyName");
  const descriptionInput=document.getElementById("companyDescription");
  const btn=document.getElementById("createCompanyBtn");
