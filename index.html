@@ -423,11 +423,13 @@ button:disabled{opacity:.55}
   <div class="earnings-summary-grid">
    <div class="earnings-stat"><div class="earnings-stat-label">TOTAL RECEIVED</div><div class="earnings-stat-value" id="historyTotalReceived">R0.00</div></div>
    <div class="earnings-stat"><div class="earnings-stat-label">TOTAL SENT</div><div class="earnings-stat-value" id="historyTotalSent">R0.00</div></div>
+   <div class="earnings-stat"><div class="earnings-stat-label">TOTAL EXPENSES</div><div class="earnings-stat-value" id="historyTotalExpenses">R0.00</div></div>
   </div>
   <div class="section"><h3>Business income</h3><div id="historyBusiness"><p class="small">Loading…</p></div></div>
   <div class="section"><h3>Shareholder income</h3><div id="historyDividends"><p class="small">Loading…</p></div></div>
   <div class="section"><h3>Transfers received</h3><div id="historyReceived"><p class="small">Loading…</p></div></div>
-  <div class="section"><h3>Money sent / expenses</h3><div id="historySent"><p class="small">Loading…</p></div></div>
+  <div class="section"><h3>Money sent to players</h3><div id="historySent"><p class="small">Loading…</p></div></div>
+  <div class="section"><h3>Business and personal expenses</h3><p class="small">Purchases, upgrades, maintenance and repayments.</p><div id="historyExpenses"><p class="small">Loading…</p></div></div>
  </section>
   <div id="messengerPage" class="section page-section" data-page="messenger">
   <div class="messenger-page">
@@ -686,7 +688,8 @@ async function loadMoneyHistory(){
   business:document.getElementById("historyBusiness"),
   dividends:document.getElementById("historyDividends"),
   received:document.getElementById("historyReceived"),
-  sent:document.getElementById("historySent")
+  sent:document.getElementById("historySent"),
+  expenses:document.getElementById("historyExpenses")
  };
  if(!areas.business)return;
  const {data,error}=await supabaseClient.rpc("get_my_money_history");
@@ -696,13 +699,16 @@ async function loadMoneyHistory(){
   business:rows.filter(item=>item.direction==="business_income"),
   dividends:rows.filter(item=>item.direction==="dividend"),
   received:rows.filter(item=>item.direction==="income"),
-  sent:rows.filter(item=>item.direction==="sent")
+  sent:rows.filter(item=>item.direction==="sent"),
+  expenses:rows.filter(item=>item.direction==="expense")
  };
- const receivedTotal=[...groups.business,...groups.dividends,...groups.received].reduce((sum,item)=>sum+Number(item.amount||0),0);
- const sentTotal=groups.sent.reduce((sum,item)=>sum+Number(item.amount||0),0);
- const receivedEl=document.getElementById("historyTotalReceived"),sentEl=document.getElementById("historyTotalSent");
+ const total=(items)=>items.reduce((sum,item)=>sum+Number(item.amount||0),0);
+ const receivedTotal=total([...groups.business,...groups.dividends,...groups.received]);
+ const sentTotal=total(groups.sent),expenseTotal=total(groups.expenses);
+ const receivedEl=document.getElementById("historyTotalReceived"),sentEl=document.getElementById("historyTotalSent"),expenseEl=document.getElementById("historyTotalExpenses");
  if(receivedEl)receivedEl.textContent=money(receivedTotal);
  if(sentEl)sentEl.textContent=money(sentTotal);
+ if(expenseEl)expenseEl.textContent=money(expenseTotal);
  const render=(area,items,type)=>{
   if(!area)return;
   area.innerHTML="";
@@ -711,16 +717,16 @@ async function loadMoneyHistory(){
    const row=document.createElement("div");row.className="transaction";
    const details=document.createElement("div");
    const title=document.createElement("strong");
-   let label="Money received";
+   let label=item.description||"Money transaction";
    if(type==="business")label="Business income — "+(item.sender_username||"Business");
    else if(type==="dividends")label="Shareholder dividend — "+(item.sender_username||"Company");
-   else if(type==="received")label="Transfer received from @"+(item.sender_username||"Player");
-   else label="Transfer sent to @"+(item.recipient_username||"Player");
+   else if(type==="received")label=item.description||("Money received from @"+(item.sender_username||"Player"));
+   else if(type==="sent")label="Money sent to @"+(item.recipient_username||"Player");
    title.textContent=label;
    const info=document.createElement("div");info.className="small";
    info.textContent=new Date(item.created_at).toLocaleString();
    const amount=document.createElement("strong");
-   const incoming=type!=="sent";
+   const incoming=type!=="sent"&&type!=="expenses";
    amount.textContent=(incoming?"+":"−")+money(item.amount);
    amount.className=incoming?"income-amount":"";
    details.append(title,info);row.append(details,amount);area.appendChild(row);
@@ -730,6 +736,7 @@ async function loadMoneyHistory(){
  render(areas.dividends,groups.dividends,"dividends");
  render(areas.received,groups.received,"received");
  render(areas.sent,groups.sent,"sent");
+ render(areas.expenses,groups.expenses,"expenses");
 }
 
 let earningsCountdownTimer=null;
