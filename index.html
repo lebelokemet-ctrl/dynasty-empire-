@@ -194,12 +194,16 @@ button:disabled{opacity:.55}
 @media(max-width:380px){.imperial-earnings-card{padding:20px 17px;min-height:245px}.earnings-summary-grid{grid-template-columns:1fr}.imperial-card-footer{grid-template-columns:1fr}}
 
 .payment-effects-note{font-size:12px;color:#aeb0b7;margin-top:7px;line-height:1.4}
+.header-actions{display:flex;flex-direction:column;align-items:flex-end;gap:7px}.install-app-button{width:auto;margin:0;padding:9px 12px;border:1px solid #806b3d;border-radius:10px;background:#242832;color:#f0d18b;font-size:12px;white-space:nowrap}.install-app-button:active{transform:scale(.98)}@media(max-width:380px){.logo{font-size:21px;letter-spacing:2px}.install-app-button{font-size:11px;padding:8px 9px}}
 </style>
 </head>
 <body>
 <header>
  <div><div class="logo">DYNASTY</div><div class="small">PRIVATE EMPIRE</div></div>
- <div class="gold">● MULTIPLAYER</div>
+ <div class="header-actions">
+  <button id="installAppBtn" class="install-app-button" type="button">＋ Install app</button>
+  <div class="gold">● MULTIPLAYER</div>
+ </div>
 </header>
 
 <section id="auth" class="card">
@@ -1949,6 +1953,33 @@ loadPlayer();
 })();
 </script>
 <script>
+let dynastyInstallPrompt = null;
+const dynastyInstallButton = document.getElementById("installAppBtn");
+const dynastyIsIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const dynastyIsStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+if (dynastyIsStandalone && dynastyInstallButton) dynastyInstallButton.hidden = true;
+window.addEventListener("beforeinstallprompt", event => {
+ event.preventDefault();
+ dynastyInstallPrompt = event;
+ if (dynastyInstallButton) dynastyInstallButton.hidden = false;
+});
+window.addEventListener("appinstalled", () => {
+ dynastyInstallPrompt = null;
+ if (dynastyInstallButton) dynastyInstallButton.hidden = true;
+});
+dynastyInstallButton?.addEventListener("click", async () => {
+ if (dynastyInstallPrompt) {
+  dynastyInstallPrompt.prompt();
+  await dynastyInstallPrompt.userChoice;
+  dynastyInstallPrompt = null;
+  return;
+ }
+ if (dynastyIsIOS) {
+  alert("To install Dynasty Empire on your iPhone:\\n\\n1. Open this website in Safari.\\n2. Tap the Share button.\\n3. Choose Add to Home Screen.\\n4. Tap Add.");
+ } else {
+  alert("To install Dynasty Empire, open this website in Chrome or your browser menu and choose Install app or Add to Home screen. If the option is missing, the website may still be updating.");
+ }
+});
 if ("serviceWorker" in navigator) {
  window.addEventListener("load", () => {
   navigator.serviceWorker.register("./sw.js").catch(error => console.warn("App setup unavailable:", error));
