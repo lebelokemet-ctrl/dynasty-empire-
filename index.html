@@ -240,6 +240,7 @@ button:disabled{opacity:.55}
   <div class="earnings-panel"><h3>YOUR INCOME OVERVIEW</h3>
    <div class="earnings-summary-grid">
     <div class="earnings-stat"><div class="earnings-stat-label">BUSINESS INCOME / HOUR</div><div class="earnings-stat-value" id="earningsBusinessHourly">R0</div></div>
+    <div class="earnings-stat"><div class="earnings-stat-label">LIVE BUSINESS INCOME / SECOND</div><div class="earnings-stat-value" id="earningsPerSecond">R0/sec</div></div>
     <div class="earnings-stat"><div class="earnings-stat-label">SHARE DIVIDENDS / HOUR</div><div class="earnings-stat-value" id="earningsShareHourly">R0</div></div>
    </div>
    <div class="earnings-payment-list" id="earningsPaymentList"><div class="small">Calculating your next payments…</div></div>
@@ -1014,8 +1015,10 @@ async function loadMyBusinesses(){
  const companyLinkedIds=new Set((companyLinksResult.data||[]).map(x=>String(x.player_business_id)));
  livePersonalHourlyIncome=(data||[]).reduce((sum,entry)=>{
   if(companyLinkedIds.has(String(entry.id)))return sum;
-  return sum+Number(entry.business_inventory?.income_per_hour||0)*Number(entry.performance||100)/100;
+  return sum+Number(entry.business_inventory?.income_per_hour||0)*(1+Number(entry.upgrade_level||0)*0.25)*Number(entry.performance||100)/100;
  },0);
+ const perSecondEl=document.getElementById("earningsPerSecond");
+ if(perSecondEl)perSecondEl.textContent=money(livePersonalHourlyIncome/3600)+"/sec";
  renderLiveBalance();
  if(!data?.length){area.innerHTML='<p class="small">You do not own any businesses yet. Buy your first business above.</p>';return;}
  area.innerHTML="";
