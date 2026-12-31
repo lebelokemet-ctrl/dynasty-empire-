@@ -657,6 +657,7 @@ async function checkNewShareholderPayouts(){
  if(fresh.length){lastSharePayoutId=Math.max(lastSharePayoutId,...fresh.map(x=>Number(x.id)));if(fresh.some(x=>Number(x.amount)>0))notifyPaymentReceived();}
 }
 let incomeCollectionTimer = null;
+let nextBusinessCollectionAt = Date.now() + 30000;
 let liveBalanceTicker = null;
 let livePersonalHourlyIncome = 0;
 let liveBalanceBase = 0;
@@ -678,7 +679,9 @@ function startLiveBalanceTicker(){
 
 function startAutomaticIncomeCollection(){
  if(incomeCollectionTimer !== null) return;
+ nextBusinessCollectionAt = Date.now() + 30000;
  incomeCollectionTimer = setInterval(async()=>{
+  nextBusinessCollectionAt = Date.now() + 30000;
   const {data:{user}} = await supabaseClient.auth.getUser();
   if(!user) return;
   const {data,error} = await supabaseClient.rpc("collect_business_income");
@@ -1032,7 +1035,8 @@ async function loadMyBusinesses(){
   const nextPayment=document.createElement("div");nextPayment.className="owned-business-next-payment";
   const incomePerSecond=Number(business.income_per_hour||0)*(1+Number(entry.upgrade_level||0)*0.25)*Number(entry.performance||100)/3600;
   nextPayment.dataset.incomePerSecond=String(incomePerSecond);
-  nextPayment.textContent="LIVE INCOME • "+money(incomePerSecond)+"/sec";
+  nextPayment.dataset.companyOwned=companyLinkedIds.has(String(entry.id))?"true":"false";
+  nextPayment.textContent="LIVE INCOME • "+money(incomePerSecond)+"/sec • NEXT PAYOUT IN 00:30";
   heading.append(details,earnings,nextPayment);
   const renameWrap=document.createElement("div");renameWrap.className="business-rename";
   const renameLabel=document.createElement("label");renameLabel.textContent="BUSINESS DISPLAY NAME";
@@ -1083,9 +1087,13 @@ async function loadCeoInbox(playerBusinessId,container){
  container.append(title,situation,stats,label,solution,hint,submit,result);
 }
 function updateBusinessPaymentCountdowns(){
+ const remaining=Math.max(0,nextBusinessCollectionAt-Date.now());
+ const countdown=remaining<=0?"COLLECTING…":formatEarningsCountdown(remaining);
  document.querySelectorAll(".owned-business-next-payment").forEach(el=>{
   const rate=Number(el.dataset.incomePerSecond||0);
-  el.textContent="LIVE INCOME • "+money(rate)+"/sec";
+  const companyOwned=el.dataset.companyOwned==="true";
+  const payoutLabel=companyOwned?"NEXT COMPANY COLLECTION IN ":"NEXT PAYOUT IN ";
+  el.textContent="LIVE INCOME • "+money(rate)+"/sec • "+payoutLabel+countdown;
  });
 }
 if(!window.businessPaymentCountdownTimer){
