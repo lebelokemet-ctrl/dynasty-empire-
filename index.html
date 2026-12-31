@@ -760,7 +760,7 @@ async function loadMoneyHistory(){
 
 let earningsCountdownTimer=null;
 function formatEarningsCountdown(ms){const total=Math.max(0,Math.ceil(ms/1000));const h=Math.floor(total/3600),m=Math.floor((total%3600)/60),sec=total%60;return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0");}
-function renderEarningsCountdowns(){const area=document.getElementById("earningsPaymentList");if(!area)return;const now=Date.now();area.querySelectorAll("[data-earnings-due]").forEach(el=>{const remaining=Number(el.dataset.earningsDue||0)-now;const timer=el.querySelector(".earnings-countdown");if(timer)timer.textContent=remaining<=0?"PAYMENT DUE":formatEarningsCountdown(remaining);});}
+function renderEarningsCountdowns(){const timer=document.getElementById("nextHourlyPayoutCountdown");if(!timer)return;const now=new Date();const next=new Date(now);next.setHours(now.getHours()+1,0,0,0);timer.textContent=formatEarningsCountdown(next.getTime()-now.getTime());}
 async function loadEarningsOverview(username){
  const area=document.getElementById("earningsPaymentList");if(!area)return;
  document.getElementById("imperialHolder").textContent=String(username||"DYNASTY PLAYER").toUpperCase();
@@ -780,7 +780,7 @@ async function loadEarningsOverview(username){
   if(linkedIds.has(String(entry.id)))continue;
   const amount=Number(entry.business_inventory?.income_per_hour||0)*(1+Number(entry.upgrade_level||0)*0.25)*Number(entry.performance||100)/100;
   directHourly+=amount;
-  payments.push({title:(entry.business_inventory?.name||"Business")+" — business income",amount,kind:"Estimated hourly earnings • recorded when income is collected"});
+  payments.push({title:(entry.business_inventory?.name||"Business")+" — business income",amount,kind:"Included in your combined hourly payout"});
  }
  for(const holding of shareRows){
   const company=companies.find(c=>String(c.id)===String(holding.company_id));if(!company)continue;
@@ -796,12 +796,12 @@ async function loadEarningsOverview(username){
   if(!companyLinks.length&&!Object.prototype.hasOwnProperty.call(agreedCompanyEstimates,company.company_name))continue;
   const amount=Object.prototype.hasOwnProperty.call(agreedCompanyEstimates,company.company_name)?agreedCompanyEstimates[company.company_name]:calculatedAmount;
   shareHourly+=amount;
-  payments.push({title:company.company_name+" — shareholder dividend",amount,kind:"Estimated shareholder dividend • subject to company distributions"});
+  payments.push({title:company.company_name+" — shareholder dividend",amount,kind:"Included in your combined hourly payout when the company distributes revenue"});
  }
  document.getElementById("earningsBusinessHourly").textContent=money(Math.floor(directHourly))+"/hr";
  document.getElementById("earningsShareHourly").textContent=money(Math.floor(shareHourly))+"/hr";
- area.innerHTML="";
- if(!payments.length){area.innerHTML='<div class="small">No business or share payments found yet. Your payment estimates will appear here when you own businesses or company shares.</div>';return;}
+ area.innerHTML='<div class="earnings-payment-row" style="border-color:#806b3d"><strong>ONE COMBINED HOURLY PAYOUT</strong><div class="small">Next payout in <span id="nextHourlyPayoutCountdown" class="earnings-countdown">--:--:--</span></div><div class="small">All eligible business income and shareholder dividends are paid together at the top of each hour.</div></div>';renderEarningsCountdowns();if(earningsCountdownTimer===null)earningsCountdownTimer=setInterval(renderEarningsCountdowns,1000);
+ if(!payments.length){area.innerHTML+='<div class="small">No business or share payments found yet. Your next payout will appear here when you own businesses or company shares.</div>';return;}
  payments.sort((a,b)=>a.title.localeCompare(b.title));
  payments.forEach(payment=>{
   const row=document.createElement("div");row.className="earnings-payment-row";
