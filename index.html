@@ -708,12 +708,13 @@ async function loadMoneyHistory(){
  const {data,error}=await supabaseClient.rpc("get_my_money_history");
  if(error){Object.values(areas).forEach(area=>{if(area)area.textContent="Could not load money history: "+error.message;});return;}
  const rows=data||[];
+ const isSavingsTransfer=item=>/^Transfer (to|from) savings$/i.test(String(item.description||"").trim());
  const groups={
   business:rows.filter(item=>item.direction==="business_income"),
   dividends:rows.filter(item=>item.direction==="dividend"),
-  received:rows.filter(item=>item.direction==="income"),
+  received:rows.filter(item=>item.direction==="income"&&!isSavingsTransfer(item)),
   sent:rows.filter(item=>item.direction==="sent"),
-  expenses:rows.filter(item=>item.direction==="expense")
+  expenses:rows.filter(item=>item.direction==="expense"&&!isSavingsTransfer(item))
  };
  const total=(items)=>items.reduce((sum,item)=>sum+Number(item.amount||0),0);
  const receivedTotal=total([...groups.business,...groups.dividends,...groups.received]);
