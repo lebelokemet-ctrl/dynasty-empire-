@@ -444,6 +444,7 @@ button:disabled{opacity:.55}
   <div class="section"><h3>Transfers received</h3><div id="historyReceived"><p class="small">Loading…</p></div></div>
   <div class="section"><h3>Money sent to players</h3><div id="historySent"><p class="small">Loading…</p></div></div>
   <div class="section"><h3>Business and personal expenses</h3><p class="small">Purchases, upgrades, maintenance and repayments.</p><div id="historyExpenses"><p class="small">Loading…</p></div></div>
+  <div class="section"><h3>Payment verification audit</h3><p class="small">Automatic records showing wallet deductions and confirmed business purchases or upgrade-level changes. Historical entries are marked as backfilled where applicable.</p><div id="transactionAudit"><p class="small">Loading audit…</p></div></div>
  </section>
   <div id="messengerPage" class="section page-section" data-page="messenger">
   <div class="messenger-page">
@@ -707,6 +708,27 @@ async function loadMoneyHistory(){
  if(!areas.business)return;
  const {data,error}=await supabaseClient.rpc("get_my_money_history");
  if(error){Object.values(areas).forEach(area=>{if(area)area.textContent="Could not load money history: "+error.message;});return;}
+ const auditArea=document.getElementById("transactionAudit");
+ const {data:auditRows,error:auditError}=await supabaseClient.from("player_transaction_audit").select("event_type,amount,previous_upgrade_level,new_upgrade_level,details,created_at").order("created_at",{ascending:false}).limit(40);
+ if(auditArea){
+  auditArea.innerHTML="";
+  if(auditError){auditArea.textContent="Audit unavailable: "+auditError.message;}
+  else if(!auditRows?.length){auditArea.textContent="No audit events recorded yet.";}
+  else auditRows.forEach(item=>{
+   const row=document.createElement("div");row.className="transaction";
+   const detail=document.createElement("div");
+   const title=document.createElement("strong");
+   const names={wallet_deduction:"Wallet deduction recorded",historical_wallet_deduction:"Historical wallet deduction",business_created:"Business purchase confirmed",business_upgrade:"Business upgrade confirmed",historical_business_snapshot:"Existing business snapshot"};
+   title.textContent=names[item.event_type]||"Transaction audit event";
+   const info=document.createElement("div");info.className="small";
+   const description=item.details?.description||item.details?.custom_name||"Recorded by the game";
+   const levelChange=item.previous_upgrade_level!==null&&item.new_upgrade_level!==null?" • Level "+item.previous_upgrade_level+" → "+item.new_upgrade_level:"";
+   info.textContent=description+levelChange+" • "+new Date(item.created_at).toLocaleString();
+   detail.append(title,info);row.append(detail);
+   if(item.amount!==null&&item.amount!==undefined){const amount=document.createElement("strong");amount.textContent="−"+money(item.amount);row.append(amount);}
+   auditArea.appendChild(row);
+  });
+ }
  const rows=data||[];
  const isSavingsTransfer=item=>/^Transfer (to|from) savings$/i.test(String(item.description||"").trim());
  const groups={
