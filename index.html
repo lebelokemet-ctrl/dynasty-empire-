@@ -661,6 +661,7 @@ let incomeCollectionTimer = null;
 let nextBusinessCollectionAt = Date.now() + 30000;
 let liveBalanceTicker = null;
 let livePersonalHourlyIncome = 0;
+let liveShareholderHourlyIncome = 0;
 let liveBalanceBase = 0;
 let liveBalanceBaseAt = Date.now();
 
@@ -668,7 +669,7 @@ function renderLiveBalance(){
  const balanceEl=document.getElementById("balance");
  if(!balanceEl)return;
  const elapsedMs=Math.max(0,Date.now()-liveBalanceBaseAt);
- const projected=liveBalanceBase+(elapsedMs*livePersonalHourlyIncome/3600000);
+ const projected=liveBalanceBase+(elapsedMs*(livePersonalHourlyIncome+liveShareholderHourlyIncome)/3600000);
  balanceEl.textContent=money(projected);
 }
 
@@ -698,6 +699,7 @@ function startAutomaticIncomeCollection(){
   await Promise.all([
    refreshBalance(),
    loadMyBusinesses(),
+   loadEarningsOverview(document.getElementById("playerLabel")?.textContent?.replace(/^Signed in as @/,"")||"DYNASTY PLAYER"),
    loadMoneyHistory()
   ]);
  },30000);
@@ -787,15 +789,12 @@ async function loadEarningsOverview(username){
   const company=companies.find(c=>String(c.id)===String(holding.company_id));if(!company)continue;
   const totalShares=allShares.filter(x=>String(x.company_id)===String(holding.company_id)).reduce((sum,x)=>sum+Number(x.shares||0),0);
   if(totalShares<=0)continue;
-  // Agreed displayed estimates are applied once per owned company, even if no business link is returned.
-  const agreedCompanyEstimates={"Albany":1500,"X pro":1980};
   const companyLinks=links.filter(l=>String(l.company_id)===String(holding.company_id)&&l.player_businesses);
-  const calculatedAmount=companyLinks.reduce((sum,link)=>{
+  const amount=companyLinks.reduce((sum,link)=>{
    const business=link.player_businesses;
    return sum+Number(business.business_inventory?.income_per_hour||0)*(1+Number(business.upgrade_level||0)*0.25)*Number(business.performance||100)/100*Number(company.dividend_rate??100)/100*Number(holding.shares||0)/totalShares;
   },0);
-  if(!companyLinks.length&&!Object.prototype.hasOwnProperty.call(agreedCompanyEstimates,company.company_name))continue;
-  const amount=Object.prototype.hasOwnProperty.call(agreedCompanyEstimates,company.company_name)?agreedCompanyEstimates[company.company_name]:calculatedAmount;
+  if(!companyLinks.length)continue;
   shareHourly+=amount;
   payments.push({title:company.company_name+" — shareholder dividend",amount,kind:"Included in your combined hourly payout when the company distributes revenue"});
  }
