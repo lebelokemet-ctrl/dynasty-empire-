@@ -717,13 +717,52 @@ async function loadMoneyHistory(){
   });
  }
  const rows=data||[];
+ const {data:{user:historyUser}}=await supabaseClient.auth.getUser();
+ const [ownedBusinessRes,sharePayoutRes]=await Promise.all([
+  historyUser?supabaseClient.from("player_businesses").select("id,custom_name,upgrade_level,performance,business_inventory(name,income_per_hour)").eq("user_id",historyUser.id):Promise.resolve({data:[],error:null}),
+  historyUser?supabaseClient.from("company_shareholder_payouts").select("company_id,amount,created_at,player_companies(company_name)").eq("user_id",historyUser.id).not("paid_at","is",null):Promise.resolve({data:[],error:null})
+ ]);
+ const ownedBusinesses=ownedBusinessRes.data||[];
+ const businessSources=new Map();
+ ownedBusinesses.forEach(b=>{
+  const base=Number(b.business_inventory?.income_per_hour||0);
+  const expected=Math.round(base*(1+Number(b.upgrade_level||0)*0.25)*Number(b.performance||100)/100);
+  if(expected>0){const list=businessSources.get(expected)||[];list.push(b.custom_name||b.business_inventory?.name||"Business");businessSources.set(expected,list);}
+ });
+ const payoutsByTime=new Map();
+ (sharePayoutRes.data||[]).forEach(p=>{
+  const key=new Date(p.created_at).getTime();
+  const list=payoutsByTime.get(key)||[];list.push(p);payoutsByTime.set(key,list);
+ });
+ const expandedRows=[];
+ rows.forEach(item=>{
+  if(item.direction==="income"&&String(item.description||"").trim().toLowerCase()==="wallet income"){
+   const payoutList=payoutsByTime.get(new Date(item.created_at).getTime())||[];
+   const payoutTotal=payoutList.reduce((sum,p)=>sum+Number(p.amount||0),0);
+   if(payoutList.length&&payoutTotal===Number(item.amount||0)){
+    payoutList.forEach(p=>expandedRows.push({...item,direction:"dividend",amount:p.amount,description:"Shareholder dividend — "+(p.player_companies?.company_name||"Unknown company")}));
+    return;
+   }
+   const matches=businessSources.get(Number(item.amount||0))||[];
+   if(matches.length===1){expandedRows.push({...item,direction:"business_income",description:"Business income — "+matches[0]});return;}
+   if(matches.length>1){expandedRows.push({...item,direction:"business_income",description:"Business income — possible match: "+matches.join(", ")});return;}
+   expandedRows.push({...item,description:"Unknown income source — needs identification"});
+   return;
+  }
+  if(item.direction==="income"&&Number(item.transaction_id||0)>0){
+   expandedRows.push({...item,description:"Player transfer received from @"+(item.sender_username||"Unknown player")});return;
+  }
+  if(item.direction==="sent")expandedRows.push({...item,description:"Player transfer sent to @"+(item.recipient_username||"Unknown player")});
+  else if(item.direction==="expense"&&/^wallet expense$/i.test(String(item.description||"").trim()))expandedRows.push({...item,description:"Unknown expense — needs identification"});
+  else expandedRows.push(item);
+ });
  const isSavingsTransfer=item=>/^Transfer (to|from) savings$/i.test(String(item.description||"").trim());
  const groups={
-  business:rows.filter(item=>item.direction==="business_income"),
-  dividends:rows.filter(item=>item.direction==="dividend"),
-  received:rows.filter(item=>item.direction==="income"&&!isSavingsTransfer(item)),
-  sent:rows.filter(item=>item.direction==="sent"),
-  expenses:rows.filter(item=>item.direction==="expense"&&!isSavingsTransfer(item))
+  business:expandedRows.filter(item=>item.direction==="business_income"),
+  dividends:expandedRows.filter(item=>item.direction==="dividend"),
+  received:expandedRows.filter(item=>item.direction==="income"&&!isSavingsTransfer(item)),
+  sent:expandedRows.filter(item=>item.direction==="sent"),
+  expenses:expandedRows.filter(item=>item.direction==="expense"&&!isSavingsTransfer(item))
  };
  const total=(items)=>items.reduce((sum,item)=>sum+Number(item.amount||0),0);
  const receivedTotal=total([...groups.business,...groups.dividends,...groups.received]);
@@ -736,27 +775,16 @@ async function loadMoneyHistory(){
   if(!area)return;
   area.innerHTML="";
   if(!items.length){area.innerHTML='<p class="small">No recorded transactions in this category yet.</p>';return;}
-  let displayItems=items;
-  if(type==="received"){
-   const hourlyGroups=new Map(),otherItems=[];
-   items.forEach(item=>{
-    if(String(item.description||"").trim().toLowerCase()==="wallet income"){
-     const key=String(item.created_at||"");
-     if(!hourlyGroups.has(key))hourlyGroups.set(key,{...item,description:"Combined hourly payout",amount:0,income_source_count:0});
-     const group=hourlyGroups.get(key);group.amount+=Number(item.amount||0);group.income_source_count+=1;
-    }else otherItems.push(item);
-   });
-   displayItems=[...hourlyGroups.values(),...otherItems].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
-  }
+  const displayItems=[...items].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
   displayItems.forEach(item=>{
    const row=document.createElement("div");row.className="transaction";
    const details=document.createElement("div");
    const title=document.createElement("strong");
-   let label=item.description||"Money transaction";
-   if(type==="business")label="Business income — "+(item.sender_username||"Business");
-   else if(type==="dividends")label="Shareholder dividend — "+(item.sender_username||"Company");
-   else if(type==="received")label=item.income_source_count>0?"Combined hourly payout ("+item.income_source_count+" sources)":(Number(item.transaction_id||0)>0?"Transfer received from @"+(item.sender_username||"Unknown player"):(item.description||"Income from game activity"));
-   else if(type==="sent")label="Money sent to @"+(item.recipient_username||"Player");
+   let label=item.description||"Unknown transaction";
+   if(type==="business")label=item.description||"Business income — source unknown";
+   else if(type==="dividends")label=item.description||"Shareholder dividend — company unknown";
+   else if(type==="received")label=item.description||"Unknown income source";
+   else if(type==="sent")label=item.description||"Player transfer sent — recipient unknown";
    title.textContent=label;
    const info=document.createElement("div");info.className="small";
    info.textContent=new Date(item.created_at).toLocaleString();
