@@ -727,14 +727,26 @@ async function loadMoneyHistory(){
   if(!area)return;
   area.innerHTML="";
   if(!items.length){area.innerHTML='<p class="small">No recorded transactions in this category yet.</p>';return;}
-  items.forEach(item=>{
+  let displayItems=items;
+  if(type==="received"){
+   const hourlyGroups=new Map(),otherItems=[];
+   items.forEach(item=>{
+    if(String(item.description||"").trim().toLowerCase()==="wallet income"){
+     const key=String(item.created_at||"");
+     if(!hourlyGroups.has(key))hourlyGroups.set(key,{...item,description:"Combined hourly payout",amount:0,income_source_count:0});
+     const group=hourlyGroups.get(key);group.amount+=Number(item.amount||0);group.income_source_count+=1;
+    }else otherItems.push(item);
+   });
+   displayItems=[...hourlyGroups.values(),...otherItems].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  }
+  displayItems.forEach(item=>{
    const row=document.createElement("div");row.className="transaction";
    const details=document.createElement("div");
    const title=document.createElement("strong");
    let label=item.description||"Money transaction";
    if(type==="business")label="Business income — "+(item.sender_username||"Business");
    else if(type==="dividends")label="Shareholder dividend — "+(item.sender_username||"Company");
-   else if(type==="received")label=(Number(item.transaction_id||0)>0?"Transfer received from @"+(item.sender_username||"Unknown player"):(item.description||"Income from game activity"));
+   else if(type==="received")label=item.income_source_count>0?"Combined hourly payout ("+item.income_source_count+" sources)":(Number(item.transaction_id||0)>0?"Transfer received from @"+(item.sender_username||"Unknown player"):(item.description||"Income from game activity"));
    else if(type==="sent")label="Money sent to @"+(item.recipient_username||"Player");
    title.textContent=label;
    const info=document.createElement("div");info.className="small";
