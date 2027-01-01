@@ -1090,16 +1090,44 @@ async function renameBusiness(playerBusinessId,input,button){
  finally{button.disabled=false;button.textContent="SAVE NAME";}
 }
 async function upgradeBusiness(playerBusinessId,button){
- if(button.disabled)return;
- button.disabled=true;button.dataset.originalText=button.textContent;button.textContent="UPGRADING…";
- showMessage("businessMessage","Processing business upgrade…");
+ if(!button || button.disabled || button.dataset.upgrading==="true")return;
+ button.disabled=true;button.dataset.upgrading="true";button.dataset.originalText=button.textContent;button.textContent="CHECKING…";
  try{
-  const {data,error}=await supabaseClient.rpc("upgrade_my_business",{p_player_business_id:Number(playerBusinessId)});
-  if(error){showMessage("businessMessage","Upgrade failed: "+(error.message||"The server rejected the request."));return;}
-  showMessage("businessMessage",String(data||"Business upgraded."));
+  const id=Number(playerBusinessId);
+  if(!Number.isSafeInteger(id)||id<=0)throw new Error("Invalid business selection.");
+  const {data:{user},error:userError}=await supabaseClient.auth.getUser();
+  if(userError||!user)throw new Error("Please sign in again before upgrading.");
+  const [walletResult,businessResult]=await Promise.all([
+   supabaseClient.from("wallets").select("balance").eq("user_id",user.id).maybeSingle(),
+   supabaseClient.from("player_businesses").select("upgrade_level").eq("id",id).eq("user_id",user.id).maybeSingle()
+  ]);
+  if(walletResult.error)throw walletResult.error;
+  if(businessResult.error)throw businessResult.error;
+  if(!businessResult.data)throw new Error("Business not found. Refresh the page and try again.");
+  const balance=Number(walletResult.data?.balance||0);
+  const oldLevel=Number(businessResult.data.upgrade_level||0);
+  if(oldLevel>=5)throw new Error("This business is already at the maximum level (5/5).");
+  if(balance<50000){
+   showMessage("businessMessage","Upgrade not started. Your wallet has "+money(balance)+"; you need "+money(50000)+". Move at least "+money(50000-balance)+" from savings or wait for income. No upgrade charge was made.");
+   return;
+  }
+  button.textContent="UPGRADING…";
+  showMessage("businessMessage","Balance checked. Processing one R50,000 upgrade…");
+  const {data,error}=await supabaseClient.rpc("upgrade_my_business",{p_player_business_id:id});
+  if(error)throw error;
+  const {data:verified,error:verifyError}=await supabaseClient.from("player_businesses").select("upgrade_level").eq("id",id).eq("user_id",user.id).maybeSingle();
+  if(verifyError)throw verifyError;
+  const newLevel=Number(verified?.upgrade_level||0);
+  if(newLevel!==oldLevel+1)throw new Error("The server did not confirm the level increase. Please do not press Upgrade again; refresh and check the business level first.");
+  showMessage("businessMessage","Verified: upgrade completed once. Business is now level "+newLevel+"/5. R50,000 charged.");
   await Promise.all([refreshBalance(),loadMyBusinesses()]);
- }catch(err){showMessage("businessMessage","Upgrade failed: "+(err?.message||String(err)));}
- finally{button.disabled=false;button.textContent=button.dataset.originalText||"UPGRADE BUSINESS (R50,000)";delete button.dataset.originalText;}
+ }catch(err){
+  showMessage("businessMessage","Upgrade not confirmed: "+(err?.message||String(err))+" Check the business level and wallet before trying again.");
+  await Promise.allSettled([refreshBalance(),loadMyBusinesses()]);
+ }finally{
+  button.disabled=false;button.textContent=button.dataset.originalText||"UPGRADE BUSINESS (R50,000)";
+  delete button.dataset.originalText;delete button.dataset.upgrading;
+ }
 }
 async function manageBusiness(playerBusinessId,action,button){
  if(button.disabled)return;
