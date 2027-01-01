@@ -234,13 +234,13 @@ button:disabled{opacity:.55}
   <h1 class="page-heading" style="font-size:34px;margin:22px 0 12px">Earnings</h1>
   <div class="imperial-earnings-card">
    <div class="imperial-card-top"><div><div class="imperial-tier">IMPERIAL</div><div class="imperial-tier-sub">Dynasty Tier</div></div><div class="imperial-mark">♛</div></div>
-   <div class="imperial-balance-label">Projected balance (includes uncollected business income)</div><div class="imperial-balance" id="balance">Loading…</div><div class="small" style="color:#eee;margin-top:-12px;margin-bottom:18px">This is an estimate, not your spendable wallet balance. Check Dynasty Bank for the actual amount available.</div>
+   <div class="imperial-balance-label">Actual wallet balance</div><div class="imperial-balance" id="balance">Loading…</div>
    <div class="imperial-card-footer"><div><div class="imperial-card-caption">HOLDER</div><div class="imperial-card-holder" id="imperialHolder">DYNASTY PLAYER</div></div><div><div class="imperial-card-caption">ACCOUNT</div><div class="imperial-card-holder">DYNASTY</div></div></div>
   </div>
   <div class="earnings-panel"><h3>YOUR INCOME OVERVIEW</h3>
    <div class="earnings-summary-grid">
     <div class="earnings-stat"><div class="earnings-stat-label">BUSINESS INCOME / HOUR</div><div class="earnings-stat-value" id="earningsBusinessHourly">R0</div></div>
-    <div class="earnings-stat"><div class="earnings-stat-label">LIVE BUSINESS INCOME / SECOND</div><div class="earnings-stat-value" id="earningsPerSecond">R0/sec</div></div>
+    
     <div class="earnings-stat"><div class="earnings-stat-label">SHARE DIVIDENDS / HOUR</div><div class="earnings-stat-value" id="earningsShareHourly">R0</div></div>
    </div>
    <div class="earnings-payment-list" id="earningsPaymentList"><div class="small">Calculating your next payments…</div></div>
@@ -660,24 +660,11 @@ async function checkNewShareholderPayouts(){
 }
 let incomeCollectionTimer = null;
 let nextBusinessCollectionAt = Date.now() + 30000;
-let liveBalanceTicker = null;
-let livePersonalHourlyIncome = 0;
-let liveShareholderHourlyIncome = 0;
 let liveBalanceBase = 0;
-let liveBalanceBaseAt = Date.now();
 
 function renderLiveBalance(){
  const balanceEl=document.getElementById("balance");
- if(!balanceEl)return;
- const elapsedMs=Math.max(0,Date.now()-liveBalanceBaseAt);
- const projected=liveBalanceBase+(elapsedMs*(livePersonalHourlyIncome+liveShareholderHourlyIncome)/3600000);
- balanceEl.textContent=money(projected);
-}
-
-function startLiveBalanceTicker(){
- if(liveBalanceTicker!==null)return;
- renderLiveBalance();
- liveBalanceTicker=setInterval(renderLiveBalance,1000);
+ if(balanceEl)balanceEl.textContent=money(liveBalanceBase);
 }
 
 function startAutomaticIncomeCollection(){
@@ -854,7 +841,6 @@ async function loadPlayer(){
   renderLiveBalance();
  }
  await Promise.all([loadSavings(),loadLoans(),loadCars(),loadGarage(),loadBusinessMarketplace(),loadMyBusinesses(),loadCompanyMarketplace(),loadShareListings(),loadProperties(),loadMyProperties(),loadMoneyHistory(),loadPlayerRankings()]);
- startLiveBalanceTicker();
  await initPlayerMessenger(user.id);
 }
 window.loadDynastyPlayer = loadPlayer;
@@ -1024,13 +1010,6 @@ async function loadMyBusinesses(){
  if(error){area.textContent="Could not load your businesses: "+error.message;return;}
  if(companyLinksResult.error){area.textContent="Could not load business ownership details: "+companyLinksResult.error.message;return;}
  const companyLinkedIds=new Set((companyLinksResult.data||[]).map(x=>String(x.player_business_id)));
- livePersonalHourlyIncome=(data||[]).reduce((sum,entry)=>{
-  if(companyLinkedIds.has(String(entry.id)))return sum;
-  return sum+Number(entry.business_inventory?.income_per_hour||0)*(1+Number(entry.upgrade_level||0)*0.25)*Number(entry.performance||100)/100;
- },0);
- const perSecondEl=document.getElementById("earningsPerSecond");
- if(perSecondEl)perSecondEl.textContent=money(livePersonalHourlyIncome/3600)+"/sec";
- renderLiveBalance();
  if(!data?.length){area.innerHTML='<p class="small">You do not own any businesses yet. Buy your first business above.</p>';return;}
  area.innerHTML="";
 
@@ -1046,12 +1025,7 @@ async function loadMyBusinesses(){
   const info=document.createElement("div");info.className="small";info.textContent=(business.location||"Location unavailable")+" • Performance "+(entry.performance??100)+"% (maximum 160%) • Upgrades "+Number(entry.upgrade_level||0)+"/5";
   details.append(name,info);
   const earnings=document.createElement("strong");earnings.className="owned-business-earnings";earnings.textContent=business.income_per_hour?money(Math.floor(business.income_per_hour*(1+Number(entry.upgrade_level||0)*0.25)*entry.performance/100))+"/hr":"";
-  const nextPayment=document.createElement("div");nextPayment.className="owned-business-next-payment";
-  const incomePerSecond=Number(business.income_per_hour||0)*(1+Number(entry.upgrade_level||0)*0.25)*Number(entry.performance||100)/3600;
-  nextPayment.dataset.incomePerSecond=String(incomePerSecond);
-  nextPayment.dataset.companyOwned=companyLinkedIds.has(String(entry.id))?"true":"false";
-  nextPayment.textContent="LIVE INCOME • "+money(incomePerSecond)+"/sec • NEXT PAYOUT IN 00:30";
-  heading.append(details,earnings,nextPayment);
+  heading.append(details,earnings);
   const renameWrap=document.createElement("div");renameWrap.className="business-rename";
   const renameLabel=document.createElement("label");renameLabel.textContent="BUSINESS DISPLAY NAME";
   const renameInput=document.createElement("input");renameInput.type="text";renameInput.maxLength=40;renameInput.autocomplete="off";renameInput.setAttribute("aria-label","Business display name");renameInput.value=entry.custom_name||business.name||"Business";renameInput.placeholder="Enter a display name";
