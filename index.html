@@ -759,15 +759,13 @@ async function loadEarningsOverview(username){
  const area=document.getElementById("earningsPaymentList");if(!area)return;
  document.getElementById("imperialHolder").textContent=String(username||"DYNASTY PLAYER").toUpperCase();
  const {data:{user}}=await supabaseClient.auth.getUser();if(!user)return;
- const [businessRes,linksRes,shareRes,companyRes,allShareRes]=await Promise.all([
+ const [businessRes,linksRes,dividendRes]=await Promise.all([
   supabaseClient.from("player_businesses").select("id,last_collected_at,performance,upgrade_level,business_inventory(name,income_per_hour)").eq("user_id",user.id),
-  supabaseClient.from("company_businesses").select("company_id,player_business_id,player_businesses(id,last_collected_at,performance,upgrade_level,business_inventory(name,income_per_hour))"),
-  supabaseClient.from("company_shareholders").select("company_id,shares").eq("user_id",user.id).gt("shares",0),
-  supabaseClient.from("player_companies").select("id,company_name,dividend_rate"),
-  supabaseClient.from("company_shareholders").select("company_id,shares")
+  supabaseClient.from("company_businesses").select("company_id,player_business_id"),
+  supabaseClient.rpc("get_my_company_dividend_estimates")
  ]);
- for(const result of [businessRes,linksRes,shareRes,companyRes,allShareRes])if(result.error){area.textContent="Could not calculate earnings: "+result.error.message;return;}
- const links=linksRes.data||[],shareRows=shareRes.data||[],companies=companyRes.data||[],allShares=allShareRes.data||[];
+ for(const result of [businessRes,linksRes,dividendRes])if(result.error){area.textContent="Could not calculate earnings: "+result.error.message;return;}
+ const links=linksRes.data||[];
  const linkedIds=new Set(links.map(l=>String(l.player_business_id)));
  let directHourly=0,shareHourly=0;const payments=[];
  for(const entry of businessRes.data||[]){
@@ -776,18 +774,10 @@ async function loadEarningsOverview(username){
   directHourly+=amount;
   payments.push({title:(entry.business_inventory?.name||"Business")+" — business income",amount,kind:"Included in your combined hourly payout"});
  }
- for(const holding of shareRows){
-  const company=companies.find(c=>String(c.id)===String(holding.company_id));if(!company)continue;
-  const totalShares=allShares.filter(x=>String(x.company_id)===String(holding.company_id)).reduce((sum,x)=>sum+Number(x.shares||0),0);
-  if(totalShares<=0)continue;
-  const companyLinks=links.filter(l=>String(l.company_id)===String(holding.company_id)&&l.player_businesses);
-  const amount=companyLinks.reduce((sum,link)=>{
-   const business=link.player_businesses;
-   return sum+Number(business.business_inventory?.income_per_hour||0)*(1+Number(business.upgrade_level||0)*0.25)*Number(business.performance||100)/100*Number(company.dividend_rate??100)/100*Number(holding.shares||0)/totalShares;
-  },0);
-  if(!companyLinks.length)continue;
+ for(const dividend of dividendRes.data||[]){
+  const amount=Number(dividend.hourly_amount||0);
   shareHourly+=amount;
-  payments.push({title:company.company_name+" — shareholder dividend",amount,kind:"Included in your combined hourly payout when the company distributes revenue"});
+  payments.push({title:dividend.company_name+" — shareholder dividend",amount,kind:"Included in your combined hourly payout when the company distributes revenue"});
  }
  document.getElementById("earningsBusinessHourly").textContent=money(Math.floor(directHourly))+"/hr";
  document.getElementById("earningsShareHourly").textContent=money(Math.floor(shareHourly))+"/hr";
