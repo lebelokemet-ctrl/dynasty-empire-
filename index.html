@@ -861,7 +861,8 @@ async function requestLoan(){
  btn.disabled=false;
 }
 async function repayLoan(loanId,amount,button){
- button.disabled=true;showMessage("loanMessage","Processing repayment…");
+ if(!window.confirm("Approve loan repayment of "+money(amount)+"? This amount will be deducted from your wallet."))return;
+ button.disabled=true;showMessage("loanMessage","Processing approved repayment…");
  const {data,error}=await supabaseClient.rpc("repay_game_loan",{p_loan_id:loanId,p_amount:amount});
  if(error)showMessage("loanMessage",error.message);
  else showMessage("loanMessage",data||"Repayment successful.");
@@ -916,7 +917,8 @@ async function loadGarage(){
  });
 }
 async function purchaseCar(carId,button){
- button.disabled=true;showMessage("marketMessage","Processing purchase…");
+ if(!window.confirm("Approve this car purchase? The listed car price will be deducted from your wallet. Nothing will be charged if you cancel."))return;
+ button.disabled=true;showMessage("marketMessage","Processing approved purchase…");
  const {data,error}=await supabaseClient.rpc("purchase_car",{p_car_id:carId});
  if(error) showMessage("marketMessage",error.message);
  else showMessage("marketMessage",data||"Purchase successful!");
@@ -1111,8 +1113,12 @@ async function upgradeBusiness(playerBusinessId,button){
    showMessage("businessMessage","Upgrade not started. Your wallet has "+money(balance)+"; you need "+money(50000)+". Move at least "+money(50000-balance)+" from savings or wait for income. No upgrade charge was made.");
    return;
   }
+  if(!window.confirm("Approve business upgrade for R50,000?\n\nCurrent level: "+oldLevel+"/5\nNew level: "+(oldLevel+1)+"/5\n\nR50,000 will be deducted only after you approve.")){
+   showMessage("businessMessage","Upgrade cancelled. No money was deducted.");
+   return;
+  }
   button.textContent="UPGRADING…";
-  showMessage("businessMessage","Balance checked. Processing one R50,000 upgrade…");
+  showMessage("businessMessage","Approval received. Processing one R50,000 upgrade…");
   const {data,error}=await supabaseClient.rpc("upgrade_my_business",{p_player_business_id:id});
   if(error)throw error;
   const {data:verified,error:verifyError}=await supabaseClient.from("player_businesses").select("upgrade_level").eq("id",id).eq("user_id",user.id).maybeSingle();
@@ -1132,6 +1138,8 @@ async function upgradeBusiness(playerBusinessId,button){
 async function manageBusiness(playerBusinessId,action,button){
  if(button.disabled)return;
  const actionNames={maintenance:"maintenance",marketing:"marketing",cut_costs:"cost reduction"};
+ const managementCost=action==="maintenance"?25000:action==="marketing"?50000:0;
+ if(managementCost>0&&!window.confirm("Approve "+actionNames[action]+" for "+money(managementCost)+"? This amount will be deducted from your wallet."))return;
  button.disabled=true;
  button.dataset.originalText=button.textContent;
  button.textContent="PROCESSING…";
@@ -1154,7 +1162,8 @@ async function manageBusiness(playerBusinessId,action,button){
  }
 }
 async function purchaseBusiness(businessId,button){
- button.disabled=true;showMessage("businessMessage","Checking business ownership…");
+ if(!window.confirm("Approve this business purchase? The listed purchase price will be deducted from your wallet. Nothing will be charged if you cancel."))return;
+ button.disabled=true;showMessage("businessMessage","Checking approved business purchase…");
  try{
   const {data:{user}}=await supabaseClient.auth.getUser();
   if(!user)throw new Error("Please sign in before buying a business.");
@@ -1386,6 +1395,7 @@ async function cancelCompanyShareListing(listingId,button){
 async function buyCompanyShares(listingId,percentInput,button){
  const percent=Number(percentInput.value);
  if(!Number.isSafeInteger(percent)||percent<1){showMessage("companyMessage","Enter a whole percentage to buy.");return;}
+ if(!window.confirm("Approve purchase of "+percent+"% of the listed company? The displayed share price will be deducted from your wallet."))return;
  button.disabled=true;showMessage("companyMessage","Processing share purchase…");
  const {data,error}=await supabaseClient.rpc("buy_company_shares",{p_listing_id:listingId,p_shares:percent*100});
  if(error)showMessage("companyMessage",error.message);
@@ -1503,7 +1513,8 @@ function startPropertyRentTimer(){
 startPropertyRentTimer();
 
 async function purchaseProperty(propertyId,button){
- button.disabled=true;showMessage("propertyMessage","Processing property purchase…");
+ if(!window.confirm("Approve this property purchase? The listed property price will be deducted from your wallet. Nothing will be charged if you cancel."))return;
+ button.disabled=true;showMessage("propertyMessage","Processing approved property purchase…");
  const {data,error}=await supabaseClient.rpc("purchase_property",{p_property_id:propertyId});
  if(error)showMessage("propertyMessage",error.message);
  else showMessage("propertyMessage",data||"Property purchase successful!");
@@ -1828,6 +1839,7 @@ async function loadSavings(){
 }
 async function moveSavings(direction){
  const input=document.getElementById("savingsAmount"),amount=Number(input.value);if(!Number.isSafeInteger(amount)||amount<=0){showMessage("savingsMessage","Enter a positive whole-number amount.");return;}
+ if(direction==="deposit"&&!window.confirm("Approve transfer of "+money(amount)+" from your wallet into savings?"))return;
  const button=document.activeElement;if(button)button.disabled=true;showMessage("savingsMessage",direction==="deposit"?"Processing deposit…":"Processing withdrawal…");
  try{const {error}=await supabaseClient.rpc("move_my_savings",{p_direction:direction,p_amount:amount});if(error)throw error;input.value="";showMessage("savingsMessage",direction==="deposit"?"Deposit completed.":"Withdrawal completed.");await Promise.all([loadSavings(),refreshBalance()]);}
  catch(error){showMessage("savingsMessage","Transaction failed: "+(error?.message||String(error)));}
@@ -1955,6 +1967,7 @@ async function sendMoney(){
  const recipient=document.getElementById("username").value.trim();
  const amount=Number(document.getElementById("amount").value);
  if(!recipient || !Number.isSafeInteger(amount) || amount<=0){showMessage("transferMessage","Enter a player username and a positive whole-number amount.");return;}
+ if(!window.confirm("Approve transfer of "+money(amount)+" to @"+recipient+"? This amount will leave your wallet."))return;
  setBusy(true);showMessage("transferMessage","Processing transfer…");
  const {error}=await supabaseClient.rpc("transfer_virtual_money",{p_recipient_username:recipient,p_amount:amount});
  if(error) showMessage("transferMessage",error.message);
